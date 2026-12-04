@@ -105,7 +105,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
       return "[suspended]";
     }
 
-    // Handle raw values (from SchemeContext)
+    // Handle raw values
     if (result === undefined) {
       return "undefined";
     }
