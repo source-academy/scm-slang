@@ -1,8 +1,14 @@
 import tseslint from "typescript-eslint";
+import todoNeedsIssue from "./eslint-rules/todo-needs-issue.js";
 
 export default [
   { ignores: ["dist/**", "node_modules/**"] },
   ...tseslint.configs.recommended,
+  {
+    files: ["src/**/*.{ts,js}"],
+    plugins: { local: { rules: { "todo-needs-issue": todoNeedsIssue } } },
+    rules: { "local/todo-needs-issue": "error" },
+  },
   {
     files: ["**/*.ts", "**/*.js"],
     rules: {
