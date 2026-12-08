@@ -42,7 +42,7 @@
 
 # Requirements
 
-- `node`: known working version: v20.11.0 (CI uses Node 22)
+- `node`: v24 (the version CI uses)
 
 # Documentation
 
