@@ -42,7 +42,7 @@
 
 # Requirements
 
-- `node`: v24 (the version CI uses)
+- `node`: v24, the version in `.node-version` (see the [Node.js version](https://github.com/source-academy/documentation/blob/main/app/developer/node-version.md) page)
 
 # Documentation
 
