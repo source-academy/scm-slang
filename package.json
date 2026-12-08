@@ -1,6 +1,9 @@
 {
   "name": "scm-slang",
   "version": "1.0.3",
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "license": "Apache-2.0",
   "description": "Scheme-based implementations of Source, written in Typescript",

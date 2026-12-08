@@ -9,3 +9,8 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Node is one version for every Source Academy repository, decided on the documentation site
+    # (Node.js version); the types follow it. The next version is a decision, not an update.
+    ignore:
+      - dependency-name: "@types/node"
+        versions: [">=25"]
