@@ -13,7 +13,7 @@ import * as es from "estree";
  */
 export type Value = any;
 
-// TODO: Replace with actual Context type from cse-machine/context when available.
+// TODO(#268): Replace with actual Context type from cse-machine/context when available.
 export type Context = any;
 
 /**

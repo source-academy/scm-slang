@@ -37,6 +37,7 @@ jobs:
     - run: yarn install
     - run: yarn format:ci
     - run: yarn eslint
+    - run: node --test eslint-rules/todo-needs-issue.check.mjs
     - run: yarn test
     - run: yarn test-coverage
       env:
