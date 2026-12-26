@@ -9,7 +9,11 @@
 
 // @ts-ignore - conductor is ESM, we're CommonJS; dynamic import in src/index.ts handles this
 import { BasicEvaluator } from "@sourceacademy/conductor/runner";
-import { RunnerStatus } from "@sourceacademy/conductor/types";
+// @ts-ignore - same reason
+import {
+  EvaluatorError,
+  EvaluatorRuntimeError,
+} from "@sourceacademy/conductor/common";
 // @ts-ignore - same reason
 import type { IRunnerPlugin } from "@sourceacademy/conductor/runner/types";
 import type { Finished, Result } from "../types.js";
@@ -28,6 +32,10 @@ const defaultOptions: IOptions = {
   stepLimit: 100000,
 };
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export default class SchemeEvaluator extends BasicEvaluator {
   private context: CseContext | undefined;
   private options: IOptions;
@@ -42,9 +50,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
       SchemeEvaluator.handlersRegistered = true;
       const handler = (event: any) => {
         const error = event?.reason ?? event?.error ?? event;
-        const name = error instanceof Error ? error.name : "Error";
-        const message = error instanceof Error ? error.message : String(error);
-        (this as any).conductor.sendError({ name, message });
+        this.conductor.sendError(new EvaluatorError(messageOf(error)));
       };
 
       self.addEventListener("unhandledrejection", handler);
@@ -52,23 +58,19 @@ export default class SchemeEvaluator extends BasicEvaluator {
     }
   }
 
-  async evaluateChunk(chunk: string): Promise<void> {
+  async evaluateChunk(chunk: string): Promise<string | undefined> {
     try {
-      (this as any).conductor.updateStatus(RunnerStatus.RUNNING, true);
       const result = await runInContext(chunk, this.context, {
         ...this.options,
         output: (text: string) => {
-          (this as any).conductor.sendOutput(text);
+          this.conductor.sendOutput(text);
         },
       });
       this.context = result.context as CseContext;
 
-      // Cast to access conductor (inherited from BasicEvaluator)
       if (result && typeof result === "object" && result.status === "error") {
         const error = (result as any).error ?? result;
-        const name = error instanceof Error ? error.name : "Error";
-        const message = error instanceof Error ? error.message : String(error);
-        (this as any).conductor.sendError({ name, message });
+        this.conductor.sendError(new EvaluatorRuntimeError(messageOf(error)));
         return;
       }
 
@@ -78,17 +80,11 @@ export default class SchemeEvaluator extends BasicEvaluator {
         result.status === "finished"
       ) {
         const finished = result as Finished;
-        const display = finished.representation.toString(finished.value);
-        (this as any).conductor.sendResult(display);
-      } else {
-        (this as any).conductor.sendResult(this.formatResult(result));
+        return finished.representation.toString(finished.value);
       }
+      return this.formatResult(result);
     } catch (error) {
-      const name = error instanceof Error ? error.name : "Error";
-      const message = error instanceof Error ? error.message : String(error);
-      (this as any).conductor.sendError({ name, message });
-    } finally {
-      (this as any).conductor.updateStatus(RunnerStatus.RUNNING, false);
+      this.conductor.sendError(new EvaluatorError(messageOf(error)));
     }
   }
 
