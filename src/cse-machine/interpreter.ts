@@ -3,6 +3,7 @@ import { truthy } from "../stdlib/base";
 import type { CseContext } from "./context";
 import {
   createEnvironment,
+  type Environment,
   createGlobalEnvironment,
   defineVariable,
   lookupVariable,
@@ -11,10 +12,6 @@ import {
 import { expandNode } from "./instrCreator";
 import type { Closure, ControlItem, Instruction } from "./types";
 import { isInstruction } from "./types";
-
-function isClosure(value: any): value is Closure {
-  return value && typeof value === "object" && value.tag === "closure";
-}
 
 function applyFunction(func: any, args: any[]): any {
   if (typeof func === "function") {
@@ -36,6 +33,33 @@ function evaluateInNewEnv(
     env,
   };
   return runContext(context);
+}
+
+function applyClosure(closure: Closure, args: any[]): any {
+  const funcEnv = createEnvironment(closure.env);
+  for (let i = 0; i < closure.params.length; i++) {
+    const param = closure.params[i];
+    if (param.type === "Identifier") {
+      defineVariable(param.name, args[i], funcEnv);
+    } else if (param.type === "RestElement") {
+      const restName = (param.argument as es.Identifier).name;
+      defineVariable(restName, args.slice(i), funcEnv);
+      break;
+    }
+  }
+  return evaluateInNewEnv(closure.body, funcEnv);
+}
+
+function makeClosure(
+  params: es.Pattern[],
+  body: es.BlockStatement | es.Expression,
+  env: Environment
+): Closure {
+  const closure: Closure = Object.assign(
+    (...args: any[]): any => applyClosure(closure, args),
+    { tag: "closure" as const, params, body, env }
+  );
+  return closure;
 }
 
 function executeInstruction(context: CseContext, instr: Instruction): void {
@@ -61,23 +85,6 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
         Array.isArray(spreadAdjusted[0])
       ) {
         finalArgs = [...spreadAdjusted[0]];
-      }
-
-      if (isClosure(callee)) {
-        const funcEnv = createEnvironment(callee.env);
-        for (let i = 0; i < callee.params.length; i++) {
-          const param = callee.params[i];
-          if (param.type === "Identifier") {
-            defineVariable(param.name, finalArgs[i], funcEnv);
-          } else if (param.type === "RestElement") {
-            const restName = (param.argument as es.Identifier).name;
-            defineVariable(restName, finalArgs.slice(i), funcEnv);
-            break;
-          }
-        }
-        const result = evaluateInNewEnv(callee.body, funcEnv);
-        context.stash.push(result);
-        return;
       }
 
       context.stash.push(applyFunction(callee, finalArgs));
@@ -190,12 +197,7 @@ function dispatchNode(context: CseContext, node: es.Node): void {
 
     case "ArrowFunctionExpression": {
       const arrow = node as es.ArrowFunctionExpression;
-      const closure: Closure = {
-        tag: "closure",
-        params: arrow.params,
-        body: arrow.body,
-        env: context.env,
-      };
+      const closure = makeClosure(arrow.params, arrow.body, context.env);
       context.stash.push(closure);
       return;
     }

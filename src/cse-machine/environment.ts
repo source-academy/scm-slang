@@ -49,6 +49,9 @@ export function createGlobalEnvironment(
   // MIT Scheme's name for the global environment, which SICP passes to eval
   env.values.set("user-initial-environment", env);
 
+  // The parser writes this name for the missing alternative of an if
+  env.values.set("undefined", undefined);
+
   env.values.set("display", (value: any) => {
     if (output) {
       output(formatSchemeValue(value, { quoteStrings: false }));
