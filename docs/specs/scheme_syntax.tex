@@ -1,0 +1,43 @@
+\section{Special forms}
+
+In the following, \emph{body} stands for one or more expressions and definitions,
+evaluated in order, whose value is that of the last.
+
+\begin{itemize}
+\item \verb|(define name expression)| binds a name in the current scope.
+\item \verb|(define (name parameter ...) body)| defines a procedure.
+\item \verb|(lambda (parameter ...) body)| is a procedure without a name.
+  \verb|(lambda parameters body)| takes any number of arguments, as a list, and
+  \verb|(lambda (a b . rest) body)| takes at least two.
+\item \verb|(if test consequent)| and \verb|(if test consequent alternative)|.
+  Without an alternative, the value is unspecified if the test is false.
+\item \verb|(cond (test body) ... (else body))| evaluates the body of the first
+  test that is true. The \verb|else| clause is optional and comes last.
+\item \verb|(let ((name expression) ...) body)| evaluates all the expressions,
+  and then the body, in a new scope in which the names have those values.
+\end{itemize}
+
+\verb|(and expression ...)| and \verb|(or expression ...)| evaluate from left to
+right and stop as soon as the value is decided.
+
+\ifnum\schemechapter>1
+\subsection*{Quotation}
+\begin{itemize}
+\item \verb|'datum| and \verb|(quote datum)| give the datum itself, without
+  evaluating it: a number, a symbol or a list.
+\item \verb|`datum| and \verb|(quasiquote datum)| do the same, except that a part
+  written \verb|,expression| is evaluated.
+\end{itemize}
+\fi
+
+\ifnum\schemechapter>2
+\subsection*{State, sequences and delayed evaluation}
+\begin{itemize}
+\item \verb|(set! name expression)| changes the value of a name that is already
+  defined.
+\item \verb|(begin body)| evaluates its parts in order. It opens no new scope.
+\item \verb|(delay expression)| gives a promise to evaluate the expression later.
+  \verb|(force promise)| evaluates it once and remembers the value.
+\item \verb|#(datum ...)| is a vector.
+\end{itemize}
+\fi

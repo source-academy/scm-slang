@@ -1,0 +1,111 @@
+\section{Built-in procedures}
+
+\subsection*{Numbers}
+\begin{itemize}
+\item \verb|number?|, \verb|integer?|, \verb|rational?|, \verb|real?|,
+  \verb|complex?|, \verb|exact?|, \verb|inexact?| test the kind of a value.
+\item \verb|+|, \verb|-|, \verb|*|, \verb|/| take any number of arguments;
+  \verb|-| and \verb|/| take at least one.
+\item \verb|=|, \verb|<|, \verb|<=|, \verb|>|, \verb|>=| compare two or more
+  numbers.
+\item \verb|zero?|, \verb|positive?|, \verb|negative?|, \verb|odd?|,
+  \verb|even?|, \verb|nan?|, \verb|infinity?|
+\item \verb|abs|, \verb|max|, \verb|min|, \verb|quotient|, \verb|remainder|,
+  \verb|modulo|, \verb|gcd|, \verb|lcm|
+\item \verb|exp|, \verb|(log x)|, \verb|(log x base)|, \verb|sqrt|, \verb|expt|
+\item \verb|sin|, \verb|cos|, \verb|tan|, \verb|asin|, \verb|acos|, \verb|atan|
+\item \verb|floor|, \verb|ceiling|, \verb|truncate|, \verb|round|
+\item \verb|exact|, \verb|inexact|, \verb|numerator|, \verb|denominator|
+\item \verb|make-rectangular|, \verb|make-polar|, \verb|real-part|,
+  \verb|imag-part|, \verb|magnitude|, \verb|angle|
+\item The constants \verb|PI|, \verb|E|, \verb|SQRT2|, \verb|SQRT1/2|,
+  \verb|LN2|, \verb|LN10|, \verb|LOG2E|, \verb|LOG10E|
+\ifnum\schemechapter=5 \item \verb|square| \fi
+\end{itemize}
+
+\subsection*{Booleans and procedures}
+\begin{itemize}
+\item \verb|boolean?|, \verb|boolean=?|, \verb|not|, \verb|and|, \verb|or|
+\item \verb|procedure?|, and \verb|(compose f ...)|, which applies the last
+  procedure first.
+\end{itemize}
+
+\subsection*{Strings}
+\begin{itemize}
+\item \verb|string?|, \verb|string|, \verb|(make-string k character)|,
+  \verb|string-length|, \verb|(string-ref s k)|,
+  \verb|(substring s start end)|, \verb|string-append|, \verb|string-copy|
+\item \verb|string=?|, \verb|string<?|, \verb|string<=?|, \verb|string>?|,
+  \verb|string>=?|
+\item \verb|(string-map f s)|, \verb|(string-for-each f s)|
+\item \verb|number->string|, \verb|string->number|
+\end{itemize}
+There is no character type: a character is a string of length one.
+
+\subsection*{Output and errors}
+\begin{itemize}
+\item \verb|(display value)| shows the value, and also returns it.
+\item \verb|(error message value ...)| stops the program with an error.
+\end{itemize}
+
+\ifnum\schemechapter>1
+\subsection*{Pairs and lists}
+\begin{itemize}
+\item \verb|cons|, \verb|xcons| (\verb|cons| with the arguments exchanged),
+  \verb|car|, \verb|cdr|, and their compositions from \verb|caar| to
+  \verb|cddddr|
+\item \verb|pair?|, \verb|not-pair?|, \verb|null?|, \verb|null-list?|,
+  \verb|list?|, \verb|proper-list?|, \verb|dotted-list?|
+\item \verb|list|, \verb|list*|, \verb|cons*|, \verb|(make-list n value)|,
+  \verb|list-tabulate|, \verb|list-copy|
+\item \verb|length|, \verb|length+|, \verb|(list-ref xs k)|,
+  \verb|(list-tail xs k)|, \verb|last|, \verb|last-pair|, and \verb|first| to
+  \verb|tenth|
+\item \verb|append|, \verb|concatenate| (of a list of lists), \verb|reverse|,
+  \verb|take|, \verb|take-right|, \verb|drop|, \verb|drop-right|
+\item \verb|(map f xs ...)|, \verb|(filter predicate xs)|,
+  \verb|(any predicate xs)|
+\item \verb|(fold-left f initial xs ...)| calls \verb|(f accumulated x ...)|
+  from the left, and \verb|(fold-right f initial xs ...)| calls
+  \verb|(f x ... accumulated)| from the right. \verb|fold| is the same as
+  \verb|fold-left|.
+\item \verb|reduce|, \verb|reduce-left|, \verb|reduce-right|
+\item \verb|(list= elements-equal? xs ...)|
+\item \verb|(apply f argument ... list)| calls \verb|f| with the arguments and the
+  elements of the list.
+\item \verb|list->string|, \verb|string->list|
+\end{itemize}
+
+\subsection*{Symbols and equality}
+\begin{itemize}
+\item \verb|symbol?|, \verb|symbol=?|, \verb|string->symbol|
+\item \verb|eq?| and \verb|eqv?| test whether two values are the same one.
+  \verb|equal?| compares pairs by their contents.
+\end{itemize}
+\fi
+
+\ifnum\schemechapter>2
+\subsection*{Changing pairs}
+\begin{itemize}
+\item \verb|set-car!|, \verb|set-cdr!|, \verb|(list-set! xs k value)|
+\item \verb|circular-list|, \verb|circular-list?|
+\end{itemize}
+
+\subsection*{Vectors}
+\begin{itemize}
+\item \verb|vector|, \verb|make-vector|, \verb|vector?|, \verb|vector-empty?|,
+  \verb|vector-length|, \verb|(vector-ref v k)|,
+  \verb|(vector-set! v k value)|, \verb|(vector-fill! v value)|
+\item \verb|vector->list|, \verb|list->vector|
+\end{itemize}
+
+\subsection*{Promises}
+\verb|make-promise|, \verb|promise?|, \verb|force|, \verb|promise-forced?|
+\fi
+
+\ifnum\schemechapter>3
+\subsection*{Evaluation}
+\verb|(eval expression user-initial-environment)| evaluates an expression that is
+given as data, such as a quoted list, in the global environment. Chapter 4 of the
+book needs no more of \verb|eval| than this.
+\fi

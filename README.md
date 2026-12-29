@@ -48,9 +48,13 @@ Documentation: <https://docs.sourceacademy.org>.
 
 # Documentation
 
-The scm-slang language specification (Chapter 3) is published here:
+The specifications of the Scheme languages are built from `docs/specs`:
 
-- [scheme_3.pdf](https://source-academy.github.io/scm-slang/scheme_3.pdf)
+- [Scheme §1](https://source-academy.github.io/scm-slang/scheme_1.pdf)
+- [Scheme §2](https://source-academy.github.io/scm-slang/scheme_2.pdf)
+- [Scheme §3](https://source-academy.github.io/scm-slang/scheme_3.pdf)
+- [Scheme §4](https://source-academy.github.io/scm-slang/scheme_4.pdf)
+- [Scheme](https://source-academy.github.io/scm-slang/scheme_full.pdf)
 
 # Usage
 
