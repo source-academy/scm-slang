@@ -1,11 +1,15 @@
 import * as core from "./core";
-import { schemeToString } from "./source-scheme-library";
+import { formatSchemeValue } from "../utils/scheme-format";
 
 // error definition follows sicp package
-export const error: Function = (value: any, ...strs: string[]) => {
-  const output =
-    (strs[0] === undefined ? "" : strs[0] + "") + schemeToString(value);
-  throw new Error(output);
+export const error: Function = (message: any, ...irritants: any[]) => {
+  // As in MIT Scheme: the message as written, then each value, quoted if a string
+  throw new Error(
+    [
+      formatSchemeValue(message, { quoteStrings: false }),
+      ...irritants.map(value => formatSchemeValue(value)),
+    ].join(" ")
+  );
 };
 
 // delay and force operations
