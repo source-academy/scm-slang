@@ -20,6 +20,7 @@ import type { Finished, Result } from "../types.js";
 import type { CseContext } from "../cse-machine/context.js";
 import { runInContext } from "../runner/schemeRunner.js";
 import { FULL_CHAPTER } from "../stdlib/chapters.js";
+import { formatResultText } from "../utils/scheme-format.js";
 
 interface IOptions {
   chapter: number;
@@ -82,8 +83,12 @@ export default class SchemeEvaluator extends BasicEvaluator {
         typeof result === "object" &&
         result.status === "finished"
       ) {
-        const finished = result as Finished;
-        return finished.representation.toString(finished.value);
+        // Written out, not returned: a host shows a returned string between quotation marks
+        const text = formatResultText((result as Finished).value);
+        if (text !== undefined) {
+          this.conductor.sendOutput(text);
+        }
+        return;
       }
       return this.formatResult(result);
     } catch (error) {
