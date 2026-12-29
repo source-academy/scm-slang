@@ -5,7 +5,9 @@ export type ControlItem = es.Node | Instruction;
 export type Control = ControlItem[];
 export type Stash = any[];
 
+// A function, so that built-ins such as map and apply can call it like any other procedure
 export interface Closure {
+  (...args: any[]): any;
   tag: "closure";
   params: es.Pattern[];
   body: es.BlockStatement | es.Expression;
