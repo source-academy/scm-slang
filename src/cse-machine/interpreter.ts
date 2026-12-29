@@ -39,7 +39,7 @@ function evaluateInNewEnv(
   return runContext(context);
 }
 
-function applyClosure(closure: Closure, args: any[]): any {
+function extendEnv(closure: Closure, args: any[]): Environment {
   const funcEnv = createEnvironment(closure.env);
   for (let i = 0; i < closure.params.length; i++) {
     const param = closure.params[i];
@@ -51,7 +51,43 @@ function applyClosure(closure: Closure, args: any[]): any {
       break;
     }
   }
-  return evaluateInNewEnv(closure.body, funcEnv);
+  return funcEnv;
+}
+
+/** A call from a built-in such as map, which has no place on the machine's control. */
+function applyClosure(closure: Closure, args: any[]): any {
+  return evaluateInNewEnv(closure.body, extendEnv(closure, args));
+}
+
+// Bounds the memory that a recursion without end takes before it is stopped
+const MAX_CONTROL_LENGTH = 1_000_000;
+
+function topTag(context: CseContext): string | undefined {
+  const item = context.control[context.control.length - 1];
+  return item && isInstruction(item) ? item.tag : undefined;
+}
+
+/** Drops what is left to do in the current procedure. */
+function unwind(context: CseContext): void {
+  while (context.control.length > 0 && topTag(context) !== "restore") {
+    context.control.pop();
+  }
+}
+
+/** Enters a closure on the machine's own control, so that JavaScript's stack does not grow. */
+function enter(context: CseContext, closure: Closure, args: any[]): void {
+  // A tail call: nothing is left to do here but to return what the callee returns
+  if (topTag(context) === "return") {
+    unwind(context);
+  }
+  if (topTag(context) !== "restore") {
+    if (context.control.length > MAX_CONTROL_LENGTH) {
+      throw new Error("Maximum recursion depth exceeded");
+    }
+    context.control.push({ tag: "restore", env: context.env });
+  }
+  context.env = extendEnv(closure, args);
+  context.control.push(closure.body);
 }
 
 function makeClosure(
@@ -91,12 +127,11 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
         finalArgs = [...spreadAdjusted[0]];
       }
 
-      // Not through the closure as a function, which would cost stack at every call
-      context.stash.push(
-        isClosure(callee)
-          ? applyClosure(callee, finalArgs)
-          : applyFunction(callee, finalArgs)
-      );
+      if (isClosure(callee)) {
+        enter(context, callee, finalArgs);
+      } else {
+        context.stash.push(applyFunction(callee, finalArgs));
+      }
       return;
     }
 
@@ -111,7 +146,10 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
         return;
       }
       const [next, ...rest] = instr.operands;
-      context.control.push({ tag: "and", operands: rest });
+      // The last operand is in tail position, and its value is the value of the whole
+      if (rest.length > 0) {
+        context.control.push({ tag: "and", operands: rest });
+      }
       context.control.push(next);
       return;
     }
@@ -127,7 +165,10 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
         return;
       }
       const [next, ...rest] = instr.operands;
-      context.control.push({ tag: "or", operands: rest });
+      // The last operand is in tail position, and its value is the value of the whole
+      if (rest.length > 0) {
+        context.control.push({ tag: "or", operands: rest });
+      }
       context.control.push(next);
       return;
     }
@@ -181,12 +222,13 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
       context.stash.pop();
       return;
 
-    case "return": {
-      const value = context.stash.pop();
-      context.stash.push(value);
-      context.control.length = 0;
+    case "return":
+      unwind(context);
       return;
-    }
+
+    case "restore":
+      context.env = instr.env;
+      return;
   }
 }
 
@@ -232,7 +274,13 @@ function runContext(context: CseContext): any {
 export function runWithContext(program: es.Program, context: CseContext): any {
   context.control = [program];
   context.stash = [];
-  return runContext(context);
+  const { env } = context;
+  try {
+    return runContext(context);
+  } finally {
+    // An error inside a procedure leaves the machine in that procedure's scope
+    context.env = env;
+  }
 }
 
 export function evaluate(

@@ -6,11 +6,11 @@ function pushStatements(
   statements: Array<es.Statement | es.ModuleDeclaration | es.Directive>
 ): void {
   for (let i = statements.length - 1; i >= 0; i--) {
-    const statement = statements[i];
-    control.push(statement);
+    // The control is a stack: what is pushed first is done last
     if (i !== statements.length - 1) {
       control.push({ tag: "pop" });
     }
+    control.push(statements[i]);
   }
 }
 
@@ -63,14 +63,18 @@ export function expandNode(control: Control, node: es.Node): boolean {
           if (operands.length === 0) {
             control.push({ tag: "push", value: true } as Instruction);
           } else {
-            control.push({ tag: "and", operands: operands.slice(1) });
+            if (operands.length > 1) {
+              control.push({ tag: "and", operands: operands.slice(1) });
+            }
             control.push(operands[0]);
           }
         } else {
           if (operands.length === 0) {
             control.push({ tag: "push", value: false } as Instruction);
           } else {
-            control.push({ tag: "or", operands: operands.slice(1) });
+            if (operands.length > 1) {
+              control.push({ tag: "or", operands: operands.slice(1) });
+            }
             control.push(operands[0]);
           }
         }
