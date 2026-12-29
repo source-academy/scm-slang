@@ -54,7 +54,7 @@ function extendEnv(closure: Closure, args: any[]): Environment {
   return funcEnv;
 }
 
-/** A call from a built-in such as map, which has no place on the machine's control. */
+// A call from a built-in such as map, which has no place on the machine's control.
 function applyClosure(closure: Closure, args: any[]): any {
   return evaluateInNewEnv(closure.body, extendEnv(closure, args));
 }
@@ -67,14 +67,14 @@ function topTag(context: CseContext): string | undefined {
   return item && isInstruction(item) ? item.tag : undefined;
 }
 
-/** Drops what is left to do in the current procedure. */
+// Drops what is left to do in the current procedure.
 function unwind(context: CseContext): void {
   while (context.control.length > 0 && topTag(context) !== "restore") {
     context.control.pop();
   }
 }
 
-/** Enters a closure on the machine's own control, so that JavaScript's stack does not grow. */
+// Enters a closure on the machine's own control, so that JavaScript's stack does not grow.
 function enter(context: CseContext, closure: Closure, args: any[]): void {
   // A tail call: nothing is left to do here but to return what the callee returns
   if (topTag(context) === "return") {
