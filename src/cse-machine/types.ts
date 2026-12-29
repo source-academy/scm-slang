@@ -28,7 +28,8 @@ export type Instruction =
   | { tag: "build-array"; spreadMask: boolean[] }
   | { tag: "push"; value: any }
   | { tag: "pop" }
-  | { tag: "return" };
+  | { tag: "return" }
+  | { tag: "restore"; env: Environment };
 
 export function isInstruction(item: ControlItem): item is Instruction {
   return typeof item === "object" && item !== null && "tag" in item;
