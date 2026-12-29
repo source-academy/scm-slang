@@ -6,24 +6,13 @@ get. The
 say what is being done.
 
 \begin{itemize}
-\item Recursion is limited to a depth of a few thousand calls, and tail calls
-  count: an iterative process of that many steps also fails.
-\item Results are shown as floating-point numbers: a large integer shows as
-  \verb|Infinity|, a fraction as a decimal, and a complex number cannot be shown.
-\item \verb|let*|, \verb|letrec|, named \verb|let|, \verb|case|, \verb|when|,
-  \verb|unless| and \verb|do|
-\item \verb|newline|, \verb|for-each|, \verb|member|, \verb|memq|,
-  \verb|assoc|, \verb|random|, \verb|runtime|, \verb|symbol->string|,
-  \verb|true|, \verb|false|, \verb|nil|, characters
-\item The stream operations of the book, such as \verb|cons-stream|
+\item Named \verb|let|, \verb|case|, \verb|when|, \verb|unless| and \verb|do|
+\item \verb|member|, \verb|assoc|, \verb|read|, characters
 \item Unquote-splicing, \verb|#true|, \verb|#false|, and a \verb|cond| clause
   without a body
 \item A procedure does not check the number of its arguments.
-\item \verb|error| shows its second argument before its first, and drops the
-  others.
-\item \verb|make-vector| makes a vector of one element, and \verb|list-tabulate|
-  counts down. \verb|fold| and \verb|reduce| pass their arguments in another
-  order than in SRFI 1.
+\item \verb|list-tabulate| counts down. \verb|fold| and \verb|reduce| pass their
+  arguments in another order than in SRFI 1.
 \item \verb|equal?| does not compare the contents of vectors.
 \item Escapes in strings, such as \verb|\n|
 \item Modules, macros and continuations

@@ -1071,3 +1071,88 @@ export const list$45$$62$string: Function = (l: core.List) => {
   }
   return result;
 };
+
+// Names that the book uses, beyond R7RS as well as within it
+
+export const nil = null;
+
+/** A random number from 0 up to n, exact if n is. */
+export const random: Function = (n: core.SchemeNumber) => {
+  const limit = core.coerce_to_number(n);
+  return exact$63$(n)
+    ? make_number(String(Math.floor(Math.random() * limit)))
+    : core.SchemeReal.build(Math.random() * limit);
+};
+
+/** Microseconds, as in MIT Scheme. */
+export const runtime: Function = () =>
+  make_number(String(Math.round(performance.now() * 1000)));
+
+export const symbol$45$$62$string: Function = (s: _Symbol) => {
+  if (!symbol$63$(s)) {
+    error("symbol->string: expected symbol, got", s);
+  }
+  return s.sym;
+};
+
+export const memq: Function = (x: any, xs: core.List) => {
+  let current: any = xs;
+  while (current !== null && !eq$63$(x, car(current))) {
+    current = cdr(current);
+  }
+  return current === null ? false : current;
+};
+
+export const for$45$each: Function = (f: Function, ...lists: core.List[]) => {
+  let current: any[] = lists;
+  while (!current.some(xs => xs === null)) {
+    f(...current.map(xs => car(xs)));
+    current = current.map(xs => cdr(xs));
+  }
+};
+
+// Streams, as in section 3.5: a pair of the head and a promise of the rest
+
+export const the$45$empty$45$stream = null;
+export const stream$45$null$63$: Function = (s: any) => s === null;
+export const stream$45$car: Function = (s: any) => car(s);
+export const stream$45$cdr: Function = (s: any) => force(cdr(s));
+
+const stream = (head: any, tail: () => any) =>
+  cons(head, make$45$promise(tail));
+
+export const stream$45$map: Function = (f: Function, ...streams: any[]): any =>
+  streams.some(s => s === null)
+    ? null
+    : stream(f(...streams.map(s => car(s))), () =>
+        stream$45$map(f, ...streams.map(s => stream$45$cdr(s)))
+      );
+
+export const stream$45$filter: Function = (pred: Function, s: any): any => {
+  // A loop: a long run of rejected elements must not use up the stack
+  while (s !== null && !truthy(pred(car(s)))) {
+    s = stream$45$cdr(s);
+  }
+  return s === null
+    ? null
+    : stream(car(s), () => stream$45$filter(pred, stream$45$cdr(s)));
+};
+
+export const stream$45$for$45$each: Function = (f: Function, s: any) => {
+  while (s !== null) {
+    f(car(s));
+    s = stream$45$cdr(s);
+  }
+};
+
+export const stream$45$ref: Function = (s: any, n: core.SchemeNumber) => {
+  for (let i = core.coerce_to_number(n); i > 0; i--) {
+    s = stream$45$cdr(s);
+  }
+  return car(s);
+};
+
+export const stream$45$append: Function = (s1: any, s2: any): any =>
+  s1 === null
+    ? s2
+    : stream(car(s1), () => stream$45$append(stream$45$cdr(s1), s2));
