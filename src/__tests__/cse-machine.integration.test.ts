@@ -28,6 +28,30 @@ describe("CSE Machine Special Forms", () => {
     return result.value;
   };
 
+  test.each(["exp", "list"])(
+    "a parameter named %s shadows the built-in",
+    async name => {
+      const value = await evaluate(`(define (f ${name}) ${name}) (f 1)`);
+      expect(String(value)).toBe("1");
+    }
+  );
+
+  test("eval takes user-initial-environment", async () => {
+    const value = await evaluate(
+      "(eval (cons '* (list 5 5)) user-initial-environment)"
+    );
+    expect(String(value)).toBe("25");
+  });
+
+  test("a procedure got by eval can be applied", async () => {
+    const value = await evaluate(`
+      (define (execute exp)
+        (apply (eval (car exp) user-initial-environment) (cdr exp)))
+      (execute (list '> 2 1))
+    `);
+    expect(value).toBe(true);
+  });
+
   test("let binds variables and evaluates body", async () => {
     const result = await evaluate("(let ((x 1) (y 2)) (+ x y))");
     expectSchemeNumber(result, 3);
