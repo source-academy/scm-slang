@@ -39,7 +39,8 @@ export function formatSchemeValue(
 
   if (value === undefined) return "undefined";
   if (value === null) return "()";
-  if (isSchemeNumber(value)) return String(value.coerce());
+  // The number's own text: converting it to a JavaScript number first would lose exactness
+  if (isSchemeNumber(value)) return value.toString();
   if (typeof value === "boolean") return value ? "#t" : "#f";
   if (typeof value === "string") {
     return quoteStrings ? `"${value}"` : value;

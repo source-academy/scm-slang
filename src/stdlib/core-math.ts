@@ -848,7 +848,10 @@ export class SchemeComplex {
   }
 
   toString(): string {
-    return `${this.real}+${this.imaginary}i`;
+    const real = this.real.toString();
+    const imaginary = this.imaginary.toString();
+    const sign = /^[+-]/.test(imaginary) ? "" : "+";
+    return `${real === "0" ? "" : real}${sign}${imaginary}i`;
   }
 }
 
