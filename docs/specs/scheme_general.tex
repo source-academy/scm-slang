@@ -33,7 +33,8 @@ semicolons or vertical bars, such as \verb|square|, \verb|list->string|,
 \verb|<=| or \verb|set-up!|. The names of the special forms are reserved.
 
 The booleans are \verb|#t| and \verb|#f|. Strings are written between double
-quotes, with the usual escapes such as \verb|\n| and \verb|\"|. Numbers are
+quotes and may run over several lines. A backslash has no special meaning, so a
+string cannot contain a double quote. Numbers are
 integers (\verb|-42|), fractions (\verb|3/4|), decimals (\verb|1.5|,
 \verb|1e3|), complex numbers (\verb|1+2i|), \verb|+inf.0|, \verb|-inf.0| and
 \verb|+nan.0|. Integers and fractions are exact.

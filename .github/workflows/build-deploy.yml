@@ -68,6 +68,8 @@ jobs:
   docs:
     needs: build
     name: Publish the specifications
+    # It writes to the deployment repository with the deploy key, not the workflow token
+    permissions: {}
     runs-on: ubuntu-latest
     env:
       HAS_DEPLOY_KEY: ${{ secrets.DOCS_DEPLOY_SSH_KEY != '' }}
