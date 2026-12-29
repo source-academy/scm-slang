@@ -13,6 +13,10 @@ import { expandNode } from "./instrCreator";
 import type { Closure, ControlItem, Instruction } from "./types";
 import { isInstruction } from "./types";
 
+function isClosure(value: any): value is Closure {
+  return typeof value === "function" && (value as any).tag === "closure";
+}
+
 function applyFunction(func: any, args: any[]): any {
   if (typeof func === "function") {
     return func(...args);
@@ -87,7 +91,12 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
         finalArgs = [...spreadAdjusted[0]];
       }
 
-      context.stash.push(applyFunction(callee, finalArgs));
+      // Not through the closure as a function, which would cost stack at every call
+      context.stash.push(
+        isClosure(callee)
+          ? applyClosure(callee, finalArgs)
+          : applyFunction(callee, finalArgs)
+      );
       return;
     }
 
