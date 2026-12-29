@@ -1,0 +1,40 @@
+\ifnum\schemechapter=5
+This document specifies \emph{Full Scheme}, the Scheme language of the Source
+Academy that has no restrictions by chapter. It is run by
+\href{https://github.com/source-academy/scm-slang}{scm-slang}, and is to grow
+towards the R$n$RS standards. It does not yet comply with any of them.
+\else
+This document specifies \emph{\schemename}, a sublanguage of Scheme for chapter
+\schemechapter\from{4}{ and chapter 5} of the book
+\href{https://sicp.sourceacademy.org/}{Structure and Interpretation of Computer
+Programs}. It is run by \href{https://github.com/source-academy/scm-slang}{scm-slang}.
+\ifnum\schemechapter>1
+It has everything that the earlier chapter languages have.
+\fi
+\fi
+
+\section{Programs}
+
+A program is a sequence of expressions and definitions, which are evaluated in
+order. The value of the last one is the result of the program. Only \verb|#f|
+counts as false: every other value, including \verb|0| and the empty string,
+counts as true. The language is dynamically typed, and a procedure that is given
+a value of the wrong kind stops the program with an error.
+
+\subsection*{Lexical structure}
+
+A semicolon starts a comment that reaches to the end of the line.
+\verb/#|/ and \verb/|#/ enclose a block comment, and \verb|#;| comments out the
+expression that follows it. Square brackets may be used in place of parentheses,
+as long as each closes what it opened.
+
+A name is a sequence of characters without whitespace, parentheses, brackets,
+semicolons or vertical bars, such as \verb|square|, \verb|list->string|,
+\verb|<=| or \verb|set-up!|. The names of the special forms are reserved.
+
+The booleans are \verb|#t| and \verb|#f|. Strings are written between double
+quotes and may run over several lines. A backslash has no special meaning, so a
+string cannot contain a double quote. Numbers are
+integers (\verb|-42|), fractions (\verb|3/4|), decimals (\verb|1.5|,
+\verb|1e3|), complex numbers (\verb|1+2i|), \verb|+inf.0|, \verb|-inf.0| and
+\verb|+nan.0|. Integers and fractions are exact.

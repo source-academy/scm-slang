@@ -34,7 +34,14 @@ jobs:
           cd docs/specs
           make
           mkdir -p ../../dist
-          cp scheme_3.pdf ../../dist/scheme_3.pdf
+          cp scheme_*.pdf ../../dist/
+          mkdir -p ../../dist-docs
+          cp scheme_*.pdf index.html ../../dist-docs/
+      - name: Upload the specifications
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scheme-docs
+          path: dist-docs/
       - name: Upload artifacts
         id: deployment
         uses: actions/upload-pages-artifact@v3
@@ -55,3 +62,33 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # https://docs.sourceacademy.org/scheme/. The deployment repository keeps a folder for each
+  # publisher, and the deploy key of this repository is a secret that an organisation admin sets.
+  docs:
+    needs: build
+    name: Publish the specifications
+    # It writes to the deployment repository with the deploy key, not the workflow token
+    permissions: {}
+    runs-on: ubuntu-latest
+    env:
+      HAS_DEPLOY_KEY: ${{ secrets.DOCS_DEPLOY_SSH_KEY != '' }}
+    steps:
+      - name: Report a missing deploy key
+        if: env.HAS_DEPLOY_KEY != 'true'
+        run: echo "::warning::DOCS_DEPLOY_SSH_KEY is not set, so docs.sourceacademy.org/scheme is not updated."
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.HAS_DEPLOY_KEY == 'true'
+        with:
+          name: scheme-docs
+          path: docs
+      - name: Publish to docs.sourceacademy.org
+        if: env.HAS_DEPLOY_KEY == 'true'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
+        with:
+          deploy_key: ${{ secrets.DOCS_DEPLOY_SSH_KEY }}
+          publish_dir: docs
+          external_repository: source-academy/docs.sourceacademy.org
+          publish_branch: main
+          destination_dir: scheme
+          keep_files: true

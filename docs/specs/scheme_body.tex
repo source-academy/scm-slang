@@ -1,0 +1,16 @@
+% The specification of every Scheme language. Each wrapper (scheme_1.tex and so on)
+% sets \schemechapter, where 5 stands for Full Scheme, and \schemename.
+\input scheme_header
+
+\newcommand{\from}[2]{\ifnum\schemechapter<#1\relax\else#2\fi}
+
+\begin{document}
+\sloppy
+\docheader{2026}{\schemename}{}{Gan Jaye Jyn, Kyriel Abad, Martin Henz}
+
+\input scheme_general
+\input scheme_syntax
+\input scheme_library
+\input scheme_limitations
+
+\end{document}
