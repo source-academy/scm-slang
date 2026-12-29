@@ -15,3 +15,13 @@ describe("error", () => {
     );
   });
 });
+
+test.each([
+  ["(error (circular-list 1 2))", "(1 2 ...)"],
+  ["(define x (list 1)) (set-car! x x) (error x)", "(...)"],
+  ["(define x (list 1)) (error (cons x x))", "((1) 1)"],
+  ["(define v (make-vector 1 0)) (vector-set! v 0 v) (error v)", "#(...)"],
+  ["(error 1+2i 100000000000000000000)", "1+2i 100000000000000000000"],
+])("%s shows %s", async (code, message) => {
+  await expect(runInContext(code, undefined)).rejects.toThrow(message);
+});
