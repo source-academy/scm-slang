@@ -61,3 +61,10 @@ export function formatSchemeValue(
   }
   return String(value);
 }
+
+/** The text of a program's value: nothing if it has none, and a symbol quoted, as in 'a. */
+export function formatResultText(value: any): string | undefined {
+  if (value === undefined) return undefined;
+  const text = formatSchemeValue(value);
+  return typeof value?.sym === "string" ? `'${text}` : text;
+}
