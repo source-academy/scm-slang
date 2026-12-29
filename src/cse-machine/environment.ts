@@ -56,7 +56,8 @@ export function createGlobalEnvironment(
     if (output) {
       output(formatSchemeValue(value, { quoteStrings: false }));
     }
-    return value;
+    // Like Python's print: the value shown is not also the value of the call
+    return undefined;
   });
 
   for (const name of [...env.values.keys()]) {
