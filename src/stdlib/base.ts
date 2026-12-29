@@ -827,14 +827,8 @@ export const $36$resolve$45$splice: Function = (xs: core.List) => {
 
 export const make$45$vector: Function = (
   size: core.SchemeNumber,
-  fill?: any
-) => {
-  const vector = new Array(size);
-  if (fill !== undefined) {
-    vector.fill(fill);
-  }
-  return vector;
-};
+  fill: any = make_number(0)
+) => new Array(core.coerce_to_number(size)).fill(fill);
 
 export const vector: Function = (...args: any[]) => args;
 
