@@ -6,7 +6,8 @@ import { runWithContext } from "./interpreter";
 export function runCSEMachine(
   program: es.Program,
   existingContext?: CseContext,
-  output?: (text: string) => void
+  output?: (text: string) => void,
+  chapter?: number
 ): {
   value: any;
   context: CseContext;
@@ -16,7 +17,7 @@ export function runCSEMachine(
     ({
       control: [],
       stash: [],
-      env: createGlobalEnvironment(output),
+      env: createGlobalEnvironment(output, chapter),
     } as CseContext);
 
   const value = runWithContext(program, context);

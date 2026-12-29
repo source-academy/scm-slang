@@ -11,6 +11,7 @@ import { Representation } from "../types";
 import type { Finished, Result } from "../types";
 import type { CseContext } from "../cse-machine/context";
 import { formatSchemeValue } from "../utils/scheme-format";
+import { FULL_CHAPTER } from "../stdlib/chapters";
 
 export interface IOptions {
   isPrelude: boolean;
@@ -25,12 +26,14 @@ export async function runInContext(
   context: CseContext | undefined,
   options: Partial<IOptions> = {}
 ): Promise<Result> {
-  const chapter = options.chapter ?? 3;
-  const program = schemeParse(code, chapter);
+  const chapter = options.chapter ?? FULL_CHAPTER;
+  // Macros are not implemented, so Full Scheme is parsed as §4
+  const program = schemeParse(code, Math.min(chapter, 4));
   const { value, context: updatedContext } = runCSEMachine(
     program,
     context,
-    options.output
+    options.output,
+    chapter
   );
 
   const finished: Finished = {

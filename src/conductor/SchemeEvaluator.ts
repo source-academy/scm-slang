@@ -19,14 +19,17 @@ import type { IRunnerPlugin } from "@sourceacademy/conductor/runner/types";
 import type { Finished, Result } from "../types.js";
 import type { CseContext } from "../cse-machine/context.js";
 import { runInContext } from "../runner/schemeRunner.js";
+import { FULL_CHAPTER } from "../stdlib/chapters.js";
 
 interface IOptions {
+  chapter: number;
   isPrelude: boolean;
   envSteps: number;
   stepLimit: number;
 }
 
 const defaultOptions: IOptions = {
+  chapter: FULL_CHAPTER,
   isPrelude: false,
   envSteps: 100000,
   stepLimit: 100000,
@@ -41,10 +44,10 @@ export default class SchemeEvaluator extends BasicEvaluator {
   private options: IOptions;
   private static handlersRegistered = false;
 
-  constructor(conductor: IRunnerPlugin) {
+  constructor(conductor: IRunnerPlugin, chapter: number = FULL_CHAPTER) {
     super(conductor);
     this.context = undefined;
-    this.options = defaultOptions;
+    this.options = { ...defaultOptions, chapter };
 
     if (!SchemeEvaluator.handlersRegistered && typeof self !== "undefined") {
       SchemeEvaluator.handlersRegistered = true;
