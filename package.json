@@ -46,7 +46,8 @@
   },
   "scripts": {
     "build": "rollup -c && yarn build:evaluator",
-    "build:evaluator": "esbuild src/conductor/evaluatorEntry.ts --bundle --platform=browser --outfile=dist/scm-slang-evaluator.js --format=iife --global-name=evaluator",
+    "build:evaluator": "yarn bundle --outfile=dist/scm-slang-evaluator.js && yarn bundle --define:SCHEME_CHAPTER=1 --outfile=dist/scm-slang-evaluator-1.js && yarn bundle --define:SCHEME_CHAPTER=2 --outfile=dist/scm-slang-evaluator-2.js && yarn bundle --define:SCHEME_CHAPTER=3 --outfile=dist/scm-slang-evaluator-3.js && yarn bundle --define:SCHEME_CHAPTER=4 --outfile=dist/scm-slang-evaluator-4.js",
+    "bundle": "esbuild src/conductor/evaluatorEntry.ts --bundle --platform=browser --format=iife --global-name=evaluator",
     "build-libs": "npx ts-node ./src/compile-libs.ts",
     "test": "jest",
     "test-coverage": "jest --coverage",

@@ -2,6 +2,7 @@ import * as stdlib from "../stdlib/base.js";
 import { decode, encode } from "../index.js";
 import { evalSchemeExpression } from "./evaluator.js";
 import { formatSchemeValue } from "../utils/scheme-format.js";
+import { FULL_CHAPTER, isInChapter } from "../stdlib/chapters.js";
 
 export interface Environment {
   values: Map<string, any>;
@@ -16,7 +17,8 @@ export function createEnvironment(parent: Environment | null): Environment {
 }
 
 export function createGlobalEnvironment(
-  output?: (text: string) => void
+  output?: (text: string) => void,
+  chapter: number = FULL_CHAPTER
 ): Environment {
   const env = createEnvironment(null);
 
@@ -53,6 +55,12 @@ export function createGlobalEnvironment(
     }
     return value;
   });
+
+  for (const name of [...env.values.keys()]) {
+    if (!isInChapter(decode(name), chapter)) {
+      env.values.delete(name);
+    }
+  }
 
   return env;
 }
