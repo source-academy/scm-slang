@@ -75,3 +75,13 @@ describe("what the book uses", () => {
     expect(printed).toEqual(["a"]);
   });
 });
+
+test.each([
+  ["(let* ((a 1) (b (+ a 1))) b)", "2"],
+  ["(letrec ((f (lambda (n) (if (= n 0) 0 (f (- n 1)))))) (f 3))", "0"],
+  ["(force (delay (+ 1 2)))", "3"],
+  ["(stream-car (stream-cdr (cons-stream 1 (cons-stream 2 nil))))", "2"],
+])("eval knows %s", async (code, expected) => {
+  const program = `(eval (quote ${code}) user-initial-environment)`;
+  expect((await run(program, 4)).value).toBe(expected);
+});

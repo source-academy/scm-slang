@@ -155,6 +155,45 @@ function evalLet(operands: any[], env: Environment): any {
   return result;
 }
 
+function evalBody(bodyExprs: any[], env: Environment): any {
+  let result: any = undefined;
+  for (const bodyExpr of bodyExprs) {
+    result = evalSchemeExpression(bodyExpr, env);
+  }
+  return result;
+}
+
+function evalLetStar(operands: any[], env: Environment): any {
+  const bindings = operands[0];
+  const bindingArray = isPairList(bindings) ? pairToArray(bindings) : [];
+  let scope = env;
+  for (const binding of bindingArray) {
+    scope = createEnvironment(scope);
+    const [name, value] = pairToArray(binding);
+    defineVariable(
+      extractParamName(name),
+      evalSchemeExpression(value, scope.parent!),
+      scope
+    );
+  }
+  return evalBody(operands.slice(1), createEnvironment(scope));
+}
+
+function evalLetrec(operands: any[], env: Environment): any {
+  const bindings = operands[0];
+  const bindingArray = isPairList(bindings) ? pairToArray(bindings) : [];
+  const scope = createEnvironment(env);
+  for (const binding of bindingArray) {
+    const [name, value] = pairToArray(binding);
+    defineVariable(
+      extractParamName(name),
+      evalSchemeExpression(value, scope),
+      scope
+    );
+  }
+  return evalBody(operands.slice(1), createEnvironment(scope));
+}
+
 function evalCond(operands: any[], env: Environment): any {
   for (const clause of operands) {
     const flatClause = isPairList(clause) ? pairToArray(clause) : clause;
@@ -286,6 +325,23 @@ export function evalSchemeExpression(expr: any, env: Environment): any {
 
         case "let":
           return evalLet(operands, env);
+
+        case "let*":
+          return evalLetStar(operands, env);
+
+        case "letrec":
+          return evalLetrec(operands, env);
+
+        case "delay":
+          return stdlib.make$45$promise(() =>
+            evalSchemeExpression(operands[0], env)
+          );
+
+        case "cons-stream":
+          return stdlib.cons(
+            evalSchemeExpression(operands[0], env),
+            stdlib.make$45$promise(() => evalSchemeExpression(operands[1], env))
+          );
 
         case "cond":
           return evalCond(operands, env);
