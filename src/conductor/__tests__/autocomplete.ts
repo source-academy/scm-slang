@@ -99,6 +99,10 @@ describe("completion", () => {
     expect(names).not.toContain("zc");
   });
 
+  test("offers the names that are defined inside begin", () => {
+    expect(complete("(begin (define zebra 1)) (zeb|", 3)).toContain("zebra");
+  });
+
   test("offers nothing where nothing has been typed", () => {
     expect(complete("(car |")).toEqual([]);
   });
@@ -135,6 +139,8 @@ describe("hover", () => {
     "(define car 1) c|ar",
     "(define (f car) c|ar)",
     "(lambda (car) c|ar)",
+    "(begin (define car 1)) (c|ar xs)",
+    "(lambda () (begin (begin (define car 1))) (c|ar xs))",
     "(let ((car 1)) c|ar)",
     "car| xs",
     '"c|ar"',

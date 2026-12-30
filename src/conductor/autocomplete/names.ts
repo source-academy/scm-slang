@@ -80,9 +80,10 @@ const isData = (node: Node): boolean =>
 
 /** What `(define name ...)` or `(define (name parameter ...) ...)` declares where it stands. */
 function definedBy(node: Node): Declaration[] {
-  if (!isList(node) || isData(node) || textOf(node.items[0]) !== "define") {
-    return [];
-  }
+  if (!isList(node) || isData(node)) return [];
+  // `begin` has no scope of its own
+  if (textOf(node.items[0]) === "begin") return node.items.flatMap(definedBy);
+  if (textOf(node.items[0]) !== "define") return [];
   const target = node.items[1];
   if (!target) return [];
   if (!isList(target)) return variables([target]);
