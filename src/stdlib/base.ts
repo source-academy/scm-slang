@@ -1,11 +1,15 @@
 import * as core from "./core";
-import { schemeToString } from "./source-scheme-library";
+import { formatSchemeValue } from "../utils/scheme-format";
 
 // error definition follows sicp package
-export const error: Function = (value: any, ...strs: string[]) => {
-  const output =
-    (strs[0] === undefined ? "" : strs[0] + "") + schemeToString(value);
-  throw new Error(output);
+export const error: Function = (message: any, ...irritants: any[]) => {
+  // As in MIT Scheme: the message as written, then each value, quoted if a string
+  throw new Error(
+    [
+      formatSchemeValue(message, { quoteStrings: false }),
+      ...irritants.map(value => formatSchemeValue(value)),
+    ].join(" ")
+  );
 };
 
 // delay and force operations
@@ -823,14 +827,8 @@ export const $36$resolve$45$splice: Function = (xs: core.List) => {
 
 export const make$45$vector: Function = (
   size: core.SchemeNumber,
-  fill?: any
-) => {
-  const vector = new Array(size);
-  if (fill !== undefined) {
-    vector.fill(fill);
-  }
-  return vector;
-};
+  fill: any = make_number(0)
+) => new Array(core.coerce_to_number(size)).fill(fill);
 
 export const vector: Function = (...args: any[]) => args;
 
