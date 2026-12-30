@@ -21,6 +21,7 @@ import type { CseContext } from "../cse-machine/context.js";
 import { runInContext } from "../runner/schemeRunner.js";
 import { FULL_CHAPTER } from "../stdlib/chapters.js";
 import { formatResultText } from "../utils/scheme-format.js";
+import { registerAutoCompletePlugin } from "./autocomplete/index.js";
 
 interface IOptions {
   chapter: number;
@@ -49,6 +50,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
     super(conductor);
     this.context = undefined;
     this.options = { ...defaultOptions, chapter };
+    registerAutoCompletePlugin(conductor, chapter);
 
     if (!SchemeEvaluator.handlersRegistered && typeof self !== "undefined") {
       SchemeEvaluator.handlersRegistered = true;
