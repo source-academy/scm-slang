@@ -180,17 +180,11 @@ export class Simplifier implements Visitor {
 
   visitCond(node: Extended.Cond): Expression {
     const location = node.location;
-    const newPredicates = node.predicates.map(predicate =>
-      predicate.accept(this)
-    );
-    const newConsequents = node.consequents.map(consequent =>
-      consequent.accept(this)
-    );
     const newCatchall = node.catchall
       ? node.catchall.accept(this)
       : node.catchall;
 
-    if (newPredicates.length == 0) {
+    if (node.predicates.length == 0) {
       // Return catchall if there is no predicate
       return new Atomic.Conditional(
         location,
@@ -200,16 +194,22 @@ export class Simplifier implements Visitor {
       );
     }
 
-    newPredicates.reverse();
-    newConsequents.reverse();
-    const lastLocation = newPredicates[0].location;
-    let newConditional = newCatchall
-      ? newCatchall
-      : new Atomic.Nil(lastLocation);
+    let newConditional: Expression =
+      newCatchall ?? new Atomic.Nil(node.predicates.at(-1)!.location);
 
-    for (let i = 0; i < newPredicates.length; i++) {
-      const predicate = newPredicates[i];
-      const consequent = newConsequents[i];
+    for (let i = node.predicates.length - 1; i >= 0; i--) {
+      const predicate = node.predicates[i].accept(this);
+      // The parser reuses the test node for a missing body. Short-circuit
+      // so a successful test returns its value without repeating side effects.
+      if (node.predicates[i] === node.consequents[i]) {
+        newConditional = new Atomic.Application(
+          predicate.location,
+          new Atomic.Identifier(predicate.location, "or"),
+          [predicate, newConditional]
+        );
+        continue;
+      }
+      const consequent = node.consequents[i].accept(this);
       const predLocation = predicate.location;
       const consLocation = consequent.location;
       const newLocation = new Location(predLocation.start, consLocation.end);

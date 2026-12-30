@@ -1119,9 +1119,7 @@ export class SchemeParser implements Parser {
       );
     }
     const elements = group.unwrap();
-    const clauses = elements.splice(1);
-    // safe to cast because of the check above
-    const lastClause = <Datum>clauses.pop();
+    const clauses = elements.slice(1);
 
     // Clauses are treated as a group of groups of expressions
     // Form: (<pred> <body>*)
@@ -1149,13 +1147,28 @@ export class SchemeParser implements Parser {
 
       const [test, ...consequent] = clause.unwrap();
 
-      // verify that test is NOT an else token
       if (isToken(test) && test.type === TokenType.ELSE) {
-        throw new ParserError.ExpectedFormError(
-          this.source,
-          test.pos,
-          test,
-          "<predicate>"
+        if (clause !== clauses.at(-1)) {
+          throw new ParserError.ExpectedFormError(
+            this.source,
+            test.pos,
+            test,
+            "<predicate>"
+          );
+        }
+        if (consequent.length !== 1) {
+          throw new ParserError.ExpectedFormError(
+            this.source,
+            clause.location.start,
+            clause,
+            "(else <val>)"
+          );
+        }
+        return new Extended.Cond(
+          group.location,
+          convertedClauses,
+          convertedConsequents,
+          this.parseExpression(consequent[0])
         );
       }
 
@@ -1186,82 +1199,6 @@ export class SchemeParser implements Parser {
       convertedClauses.push(convertedTest);
       convertedConsequents.push(convertedConsequent);
     }
-
-    // Check last clause
-    // Verify lastClause is a group with size at least 2
-    if (!isGroup(lastClause)) {
-      throw new ParserError.ExpectedFormError(
-        this.source,
-        lastClause.pos,
-        lastClause,
-        "(<pred> <body>+) | (else <val>)"
-      );
-    }
-
-    if (lastClause.length() < 2) {
-      throw new ParserError.ExpectedFormError(
-        this.source,
-        lastClause.firstToken().pos,
-        lastClause.firstToken(),
-        "(<pred> <body>+) | (else <val>)"
-      );
-    }
-
-    const [test, ...consequent] = lastClause.unwrap();
-
-    let isElse = false;
-
-    // verify that test is an else token
-    if (isToken(test) && test.type === TokenType.ELSE) {
-      isElse = true;
-      // verify that consequent is of length 1
-      if (consequent.length !== 1) {
-        throw new ParserError.ExpectedFormError(
-          this.source,
-          lastClause.location.start,
-          lastClause,
-          "(else <val>)"
-        );
-      }
-    }
-
-    // verify that consequent is at least 1 expression
-    if (consequent.length < 1) {
-      throw new ParserError.ExpectedFormError(
-        this.source,
-        lastClause.location.start,
-        lastClause,
-        "(<pred> <body>+)"
-      );
-    }
-
-    // Consequent is treated as a group of expressions
-    const consequentExpressions = consequent.map(
-      this.parseExpression.bind(this)
-    ) as Expression[];
-    const consequentLocation = consequentExpressions
-      .at(0)!
-      .location.merge(consequentExpressions.at(-1)!.location);
-    const lastConsequent =
-      consequent.length === 1
-        ? consequentExpressions[0]
-        : new Atomic.Sequence(consequentLocation, consequentExpressions);
-
-    if (isElse) {
-      return new Extended.Cond(
-        group.location,
-        convertedClauses,
-        convertedConsequents,
-        lastConsequent
-      );
-    }
-
-    // If the last clause is not an else clause, we treat it as a normal cond clause instead
-    const lastTest = this.parseExpression(test);
-
-    // Test
-    convertedClauses.push(lastTest);
-    convertedConsequents.push(lastConsequent);
 
     return new Extended.Cond(
       group.location,
