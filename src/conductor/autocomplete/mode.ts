@@ -32,7 +32,7 @@ export default function schemeMode(chapter: number): SyntaxHighlightData {
         },
         ...[...forms].map(form => ({
           token: "keyword",
-          regex: `${form.replace(/[*]/g, "\\*")}(?![^\\s()\\[\\];])`,
+          regex: `${form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![^\\s()\\[\\];])`,
         })),
         { token: "identifier", regex: NAME },
         { token: "paren.lparen", regex: "[(\\[]" },

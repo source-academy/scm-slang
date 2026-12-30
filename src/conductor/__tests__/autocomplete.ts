@@ -85,6 +85,20 @@ describe("completion", () => {
     expect(names).not.toContain("rank");
   });
 
+  test("offers no name that is commented out or quoted", () => {
+    expect(complete("#;(define zed 1) '(define zig 2) (z|")).not.toContain(
+      "zed"
+    );
+    expect(complete("'(define zig 2) (zi|")).not.toContain("zig");
+  });
+
+  test("offers the bindings of let* that are before the cursor", () => {
+    const names = complete("(let* ((za 1) (zb z|) (zc 3)) zb)");
+    expect(names).toContain("za");
+    expect(names).not.toContain("zb");
+    expect(names).not.toContain("zc");
+  });
+
   test("offers nothing where nothing has been typed", () => {
     expect(complete("(car |")).toEqual([]);
   });
@@ -101,6 +115,18 @@ describe("hover", () => {
     });
   });
 
+  test.each([
+    "#;(define car 1) (c|ar xs)",
+    "'(define car 1) (c|ar xs)",
+    "(quote (define car 1)) (c|ar xs)",
+    "(let ((car (c|ar xs))) car)",
+    "(let* ((x (c|ar xs)) (car 1)) x)",
+    "`(a ,(c|ar xs))",
+    "#;#;a b (c|ar xs)",
+  ])("documents the library name in %s", code => {
+    expect(hover(code)?.docHTML).toContain("(car pair)");
+  });
+
   test("escapes the documentation", () => {
     expect(hover("(<|= 1 2)")?.docHTML).toContain("(&lt;= x y ...)");
   });
@@ -115,6 +141,12 @@ describe("hover", () => {
     "; c|ar",
     "(stream-c|ar s)",
     "(fo|o)",
+    "'c|ar",
+    "'(c|ar xs)",
+    "#;(c|ar xs)",
+    "(let* ((car 1) (x (c|ar xs))) x)",
+    "(letrec ((car (lambda () (c|ar)))) car)",
+    "(let ((c|ar 1)) 2)",
   ])("shows nothing for %s", code => {
     expect(hover(code)).toBeNull();
   });
