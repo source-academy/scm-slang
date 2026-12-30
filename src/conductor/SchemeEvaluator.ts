@@ -20,7 +20,7 @@ import type { Finished, Result } from "../types.js";
 import type { CseContext } from "../cse-machine/context.js";
 import { runInContext } from "../runner/schemeRunner.js";
 import { FULL_CHAPTER } from "../stdlib/chapters.js";
-import { formatResultText } from "../utils/scheme-format.js";
+import { toResult } from "../utils/scheme-format.js";
 import { registerAutoCompletePlugin } from "./autocomplete/index.js";
 
 interface IOptions {
@@ -64,7 +64,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
     }
   }
 
-  async evaluateChunk(chunk: string): Promise<string | undefined> {
+  async evaluateChunk(chunk: string): Promise<string | object | undefined> {
     try {
       const result = await runInContext(chunk, this.context, {
         ...this.options,
@@ -85,12 +85,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
         typeof result === "object" &&
         result.status === "finished"
       ) {
-        // Written out, not returned: a host shows a returned string between quotation marks
-        const text = formatResultText((result as Finished).value);
-        if (text !== undefined) {
-          this.conductor.sendOutput(text);
-        }
-        return;
+        return toResult((result as Finished).value);
       }
       return this.formatResult(result);
     } catch (error) {
