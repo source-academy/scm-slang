@@ -15,13 +15,26 @@ function isPair(value: any): boolean {
   return Array.isArray(value) && (value as any).pair === true;
 }
 
-function formatPair(pair: any, formatValue: (value: any) => string): string {
+// ancestors holds the pairs being written, so that a circular list ends in "..."
+function formatPair(
+  pair: any,
+  ancestors: Set<unknown>,
+  formatValue: (value: any) => string
+): string {
   const parts: string[] = [];
+  const chain: unknown[] = [];
   let current = pair;
 
-  while (isPair(current)) {
+  while (isPair(current) && !ancestors.has(current)) {
+    ancestors.add(current);
+    chain.push(current);
     parts.push(formatValue(current[0]));
     current = current[1];
+  }
+  chain.forEach(link => ancestors.delete(link));
+
+  if (isPair(current)) {
+    return `(${[...parts, "..."].join(" ")})`;
   }
 
   if (current === null) {
@@ -33,13 +46,15 @@ function formatPair(pair: any, formatValue: (value: any) => string): string {
 
 export function formatSchemeValue(
   value: any,
-  options: FormatOptions = {}
+  options: FormatOptions = {},
+  ancestors: Set<unknown> = new Set()
 ): string {
   const quoteStrings = options.quoteStrings ?? true;
 
   if (value === undefined) return "undefined";
   if (value === null) return "()";
-  if (isSchemeNumber(value)) return String(value.coerce());
+  // The number's own text: converting it to a JavaScript number first would lose exactness
+  if (isSchemeNumber(value)) return value.toString();
   if (typeof value === "boolean") return value ? "#t" : "#f";
   if (typeof value === "string") {
     return quoteStrings ? `"${value}"` : value;
@@ -50,10 +65,17 @@ export function formatSchemeValue(
     return value.sym;
   }
   if (isPair(value)) {
-    return formatPair(value, v => formatSchemeValue(v, options));
+    return formatPair(value, ancestors, v =>
+      formatSchemeValue(v, options, ancestors)
+    );
   }
   if (Array.isArray(value)) {
-    const elements = value.map(v => formatSchemeValue(v, options)).join(" ");
+    if (ancestors.has(value)) return "...";
+    ancestors.add(value);
+    const elements = value
+      .map(v => formatSchemeValue(v, options, ancestors))
+      .join(" ");
+    ancestors.delete(value);
     return `#(${elements})`;
   }
   if (value && typeof value === "object" && (value as any).__call__) {
