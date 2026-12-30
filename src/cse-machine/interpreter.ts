@@ -280,6 +280,7 @@ export function runWithContext(program: es.Program, context: CseContext): any {
   } finally {
     // An error inside a procedure leaves the machine in that procedure's scope
     context.env = env;
+    env.flush?.();
   }
 }
 

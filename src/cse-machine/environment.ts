@@ -7,6 +7,8 @@ import { FULL_CHAPTER, isInChapter } from "../stdlib/chapters.js";
 export interface Environment {
   values: Map<string, any>;
   parent: Environment | null;
+  /** Sends what display has written of an unfinished line; set on the global environment. */
+  flush?: () => void;
 }
 
 export function createEnvironment(parent: Environment | null): Environment {
@@ -52,10 +54,25 @@ export function createGlobalEnvironment(
   // The parser writes this name for the missing alternative of an if
   env.values.set("undefined", undefined);
 
-  env.values.set("display", (value: any) => {
-    if (output) {
-      output(formatSchemeValue(value, { quoteStrings: false }));
+  env.values.set("true", true);
+  env.values.set("false", false);
+
+  // display does not end its line: what it writes is sent when newline ends the line,
+  // or when the program ends
+  let line = "";
+  env.flush = () => {
+    if (line !== "") {
+      output?.(line);
+      line = "";
     }
+  };
+  env.values.set("newline", () => {
+    output?.(line);
+    line = "";
+  });
+
+  env.values.set("display", (value: any) => {
+    line += formatSchemeValue(value, { quoteStrings: false });
     // Like Python's print: the value shown is not also the value of the call
     return undefined;
   });

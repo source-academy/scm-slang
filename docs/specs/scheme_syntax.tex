@@ -39,5 +39,17 @@ right and stop as soon as the value is decided.
 \item \verb|(delay expression)| gives a promise to evaluate the expression later.
   \verb|(force promise)| evaluates it once and remembers the value.
 \item \verb|#(datum ...)| is a vector.
+\item \verb|(cons-stream head tail)| is a stream: the same as
+  \verb|(cons head (delay tail))|.
+\end{itemize}
+\fi
+
+\ifnum\schemechapter>3
+\subsection*{Further forms of \texttt{let}}
+\begin{itemize}
+\item \verb|(let* ((name expression) ...) body)| binds one name after the other,
+  so that each expression can use the names before it.
+\item \verb|(letrec ((name expression) ...) body)| lets the expressions use all
+  the names, as mutually recursive procedures need.
 \end{itemize}
 \fi

@@ -9,6 +9,7 @@ import { Parser } from "./parser";
 import { isGroup, isToken } from "../types/tokens";
 import {
   BASIC_CHAPTER,
+  DERIVED_CHAPTER,
   MACRO_CHAPTER,
   MUTABLE_CHAPTER,
   QUOTING_CHAPTER,
@@ -517,6 +518,17 @@ export class SchemeParser implements Parser {
           return this.parseAffectorGroup(group);
 
         default:
+          switch (firstElement.lexeme) {
+            case "cons-stream":
+              this.validateChapter(firstElement, MUTABLE_CHAPTER);
+              return this.parseConsStream(group);
+            case "let*":
+              this.validateChapter(firstElement, DERIVED_CHAPTER);
+              return this.parseLetStar(group);
+            case "letrec":
+              this.validateChapter(firstElement, DERIVED_CHAPTER);
+              return this.parseLetrec(group);
+          }
           // It's a procedure call
           return this.parseApplication(group);
       }
@@ -524,6 +536,63 @@ export class SchemeParser implements Parser {
     // Form: (<group> <expr>*)
     // It's a procedure call
     return this.parseApplication(group);
+  }
+
+  // (cons-stream a b) is (cons a (delay b))
+  private parseConsStream(group: Group): Expression {
+    const elements = group.unwrap();
+    if (elements.length !== 3) {
+      throw new ParserError.ExpectedFormError(
+        this.source,
+        group.location.start,
+        group,
+        "(cons-stream <expr> <expr>)"
+      );
+    }
+    const head = this.parseExpression(elements[1]);
+    const tail = this.parseExpression(elements[2]);
+    return new Atomic.Application(
+      group.location,
+      new Atomic.Identifier(group.location, "cons"),
+      [head, new Extended.Delay(group.location, tail)]
+    );
+  }
+
+  // let* is a let for each binding, inside the one before
+  private parseLetStar(group: Group): Expression {
+    const { location, identifiers, values, body } = this.parseLet(group);
+    let result: Expression = body;
+    for (let i = identifiers.length - 1; i > 0; i--) {
+      result = new Extended.Let(
+        location,
+        [identifiers[i]],
+        [values[i]],
+        result
+      );
+    }
+    return new Extended.Let(
+      location,
+      identifiers.slice(0, 1),
+      values.slice(0, 1),
+      result
+    );
+  }
+
+  // letrec is a new scope with a definition for each binding, then the body in its own
+  private parseLetrec(group: Group): Expression {
+    const { location, identifiers, values, body } = this.parseLet(group);
+    const definitions = identifiers.map(
+      (name, i) => new Atomic.Definition(location, name, values[i])
+    );
+    return new Extended.Let(
+      location,
+      [],
+      [],
+      new Extended.Begin(location, [
+        ...definitions,
+        new Extended.Let(location, [], [], body),
+      ])
+    );
   }
 
   /**

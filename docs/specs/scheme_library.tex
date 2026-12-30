@@ -44,8 +44,19 @@ There is no character type: a character is a string of length one.
 
 \subsection*{Output and errors}
 \begin{itemize}
-\item \verb|(display value)| shows the value. It has no value of its own.
-\item \verb|(error message value ...)| stops the program with an error.
+\item \verb|(display value)| writes the value. It has no value of its own.
+\item \verb|(newline)| ends the line that \verb|display| is writing. A line is
+  shown when it ends, or when the program does.
+\item \verb|(error message value ...)| stops the program, showing the message
+  and then the values.
+\end{itemize}
+
+\subsection*{Also in the book}
+\begin{itemize}
+\item \verb|true| and \verb|false|
+\item \verb|(random n)| gives a number from 0 up to but not including
+  \verb|n|, exact if \verb|n| is.
+\item \verb|(runtime)| gives the time in microseconds.
 \end{itemize}
 
 \ifnum\schemechapter>1
@@ -74,11 +85,14 @@ There is no character type: a character is a string of length one.
 \item \verb|(apply f argument ... list)| calls \verb|f| with the arguments and the
   elements of the list.
 \item \verb|list->string|, \verb|string->list|
+\item \verb|(for-each f xs ...)|, \verb|(memq x xs)|, and \verb|nil|, the empty
+  list
 \end{itemize}
 
 \subsection*{Symbols and equality}
 \begin{itemize}
-\item \verb|symbol?|, \verb|symbol=?|, \verb|string->symbol|
+\item \verb|symbol?|, \verb|symbol=?|, \verb|string->symbol|,
+  \verb|symbol->string|
 \item \verb|eq?| and \verb|eqv?| test whether two values are the same one.
   \verb|equal?| compares pairs by their contents.
 \end{itemize}
@@ -101,6 +115,16 @@ There is no character type: a character is a string of length one.
 
 \subsection*{Promises}
 \verb|make-promise|, \verb|promise?|, \verb|force|, \verb|promise-forced?|
+
+\subsection*{Streams}
+A stream is a pair of its first element and a promise of the rest.
+\begin{itemize}
+\item \verb|the-empty-stream|, \verb|stream-null?|, \verb|stream-car|,
+  \verb|stream-cdr|
+\item \verb|(stream-map f s ...)|, \verb|(stream-filter predicate s)|,
+  \verb|(stream-for-each f s)|, \verb|(stream-ref s k)|,
+  \verb|(stream-append s1 s2)|
+\end{itemize}
 \fi
 
 \ifnum\schemechapter>3

@@ -5,6 +5,7 @@
 export const FULL_CHAPTER = Infinity;
 
 const CHAPTER_2 = `
+  for-each memq nil symbol->string
   cons xcons car cdr pair? not-pair?
   caar cadr cdar cddr caaar caadr cadar caddr cdaar cdadr cddar cdddr
   caaaar caaadr caadar caaddr cadaar cadadr caddar cadddr
@@ -19,6 +20,8 @@ const CHAPTER_2 = `
 `;
 
 const CHAPTER_3 = `
+  the-empty-stream stream-null? stream-car stream-cdr stream-map stream-filter
+  stream-for-each stream-ref stream-append
   set-car! set-cdr! list-set! circular-list circular-list?
   make-vector vector vector? vector-empty? vector-ref vector-length vector-set!
   vector-fill! list->vector
