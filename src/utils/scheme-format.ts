@@ -90,3 +90,12 @@ export function formatResultText(value: any): string | undefined {
   const text = formatSchemeValue(value);
   return typeof value?.sym === "string" ? `'${text}` : text;
 }
+
+/**
+ * A program's value as the result to send to the host. A host quotes a string,
+ * but shows a `String` object, which survives being posted to it, as written.
+ */
+export function toResult(value: any): object | undefined {
+  const text = formatResultText(value);
+  return text === undefined ? undefined : new String(text);
+}
