@@ -45,7 +45,7 @@ const TABLE = `
 (floor x) | The largest integer that is not larger than x.
 (ceiling x) | The smallest integer that is not smaller than x.
 (truncate x) | The integer part of x.
-(round x) | The integer that is closest to x.
+(round x) | The integer that is closest to x; of two equally close ones, the even one.
 (exact z) | The exact number that is closest to z.
 (inexact z) | The inexact number that is closest to z.
 (exact->inexact z) | z as an inexact number.
