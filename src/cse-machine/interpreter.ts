@@ -56,7 +56,7 @@ function extendEnv(closure: Closure, args: any[]): Environment {
   return funcEnv;
 }
 
-// A call from a built-in such as map, which has no place on the machine's control.
+// A call from outside the machine, such as from compose or a module.
 function applyClosure(closure: Closure, args: any[]): any {
   return evaluateInNewEnv(closure.body, extendEnv(closure, args));
 }
@@ -71,7 +71,7 @@ function isEval(value: any): value is Eval {
   return typeof value === "function" && value.tag === "eval";
 }
 
-// The machine runs eval on its own control; built-ins such as apply call it as a function.
+// The machine runs eval on its own control; other callers, such as compose, call it as a function.
 export function makeEval(globalEnv: Environment): Eval {
   return Object.assign(
     (expression: unknown, env: Environment = globalEnv): any =>
