@@ -111,6 +111,10 @@ export class Redefiner implements Visitor {
     return new Atomic.Pair(location, newCar, newCdr);
   }
 
+  visitValue(node: Atomic.Value): Atomic.Value {
+    return node;
+  }
+
   visitNil(node: Atomic.Nil): Atomic.Nil {
     return node;
   }

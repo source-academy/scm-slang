@@ -116,6 +116,9 @@ export class Printer implements Visitor {
     node.cdr.accept(this.increment());
     this.display(")");
   }
+  visitValue(node: Atomic.Value): any {
+    this.display(String(node.value));
+  }
   visitNil(node: Atomic.Nil): any {
     this.display("()");
   }

@@ -1,6 +1,6 @@
 import * as stdlib from "../stdlib/base.js";
 import { decode, encode } from "../index.js";
-import { evalSchemeExpression } from "./evaluator.js";
+import { makeEval } from "./interpreter.js";
 import { formatSchemeValue } from "../utils/scheme-format.js";
 import { FULL_CHAPTER, isInChapter } from "../stdlib/chapters.js";
 
@@ -45,10 +45,7 @@ export function createGlobalEnvironment(
     }
   }
 
-  env.values.set("eval", (schemeExpr: any, currentEnv?: Environment) => {
-    const envToUse = currentEnv ?? env;
-    return evalSchemeExpression(schemeExpr, envToUse);
-  });
+  env.values.set("eval", makeEval(env));
 
   // MIT Scheme's name for the global environment, which SICP passes to eval
   env.values.set("user-initial-environment", env);
