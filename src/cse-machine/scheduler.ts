@@ -110,7 +110,8 @@ export class Scheduler {
         continue;
       }
 
-      if (this.queue.length === 0) {
+      // The main thread runs only when no other is left
+      if (!thread.parent) {
         this.steps = 0;
       } else if (++this.steps > this.maxSteps) {
         throw new Error(

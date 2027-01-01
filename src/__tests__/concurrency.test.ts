@@ -147,7 +147,9 @@ test("without-interrupts gives the value of its thunk, and ends", async () => {
 
 test("apply and map can start threads", async () => {
   const { run } = await session();
-  await run("(define x 0) (define (f) (set! x (+ x 1)))");
+  await run(`
+    (define x 0)
+    (define (f) (without-interrupts (lambda () (set! x (+ x 1)))))`);
   await run("(apply parallel-execute (list f f))");
   await run("(map parallel-execute (list f f))");
   expect(await run("x")).toBe("4");
@@ -158,7 +160,8 @@ test("parallel-execute waits for its threads, and may be nested", async () => {
   expect(
     await run(`
       (define done (list))
-      (define (note name) (lambda () (set! done (cons name done))))
+      (define (note name)
+        (lambda () (without-interrupts (lambda () (set! done (cons name done))))))
       (parallel-execute
         (lambda () (parallel-execute (note 'a) (note 'b)) ((note 'c)))
         (note 'd))
@@ -206,6 +209,18 @@ test("a deadlock is reported", async () => {
   expect(
     await run("(define (f n) (if (= n 0) 'done (f (- n 1)))) (f 100000)")
   ).toBe("done");
+});
+
+test("a thread that spins after the others have finished is reported", async () => {
+  const { run, context } = await session();
+  await run("1");
+  context().scheduler = new Scheduler(10_000);
+  await expect(
+    run(`
+      (define cell (list true))
+      (define (wait) (if (test-and-set! cell) (wait)))
+      (parallel-execute wait (lambda () 0))`)
+  ).rejects.toThrow("a deadlock is possible");
 });
 
 test("an error in a thread ends the run", async () => {
