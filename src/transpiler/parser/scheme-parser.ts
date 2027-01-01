@@ -481,7 +481,6 @@ export class SchemeParser implements Parser {
           return this.parseConditional(group);
         case TokenType.LET:
           this.validateChapter(firstElement, BASIC_CHAPTER);
-          // a name where the bindings belong makes it a named let
           return group.length() > 1 && isToken(group.unwrap()[1])
             ? this.parseNamedLet(group)
             : this.parseLet(group);
