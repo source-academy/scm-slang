@@ -32,7 +32,11 @@ export interface IOptions {
 function datumReader(env: Environment, input: () => Promise<string>) {
   return async () => {
     env.flush?.();
-    const datum = schemeParse(`(quote ${await input()}\n)`, 4);
+    const datum = schemeParse(`'${await input()}`, 4);
+    // only the first datum is quoted: anything after it would run as code
+    if (datum.body.length !== 1) {
+      throw new Error("read: expected a single datum");
+    }
     return runCSEMachine(datum, { control: [], stash: [], env }).value;
   };
 }

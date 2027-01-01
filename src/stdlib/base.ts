@@ -1273,8 +1273,9 @@ export const stream$45$head: Function = procedural(function* (s: any, k: any) {
   const items: any[] = [];
   let current = s;
   for (let i = 0; i < core.coerce_to_number(k); i++) {
+    // the tail of the last element asked for stays unforced
+    if (i > 0) current = yield stream$45$cdr(current);
     items.push(car(current));
-    current = yield stream$45$cdr(current);
   }
   return list(...items);
 });
