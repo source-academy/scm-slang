@@ -43,7 +43,14 @@ quotes and may run over several lines. In a string, \verb|\"| is a double quote,
 \verb|\\| a backslash, \verb|\n| a newline, \verb|\t| a tab, \verb|\r| a return,
 \verb|\a| an alarm, \verb/\|/ a vertical bar, \verb|\b| a backspace, and
 \verb|\x41;| the character with that hexadecimal code. A backslash at the end of a
-line joins it to the next, leaving out the spaces around the break. Numbers are
+line joins it to the next, leaving out the spaces around the break. A backslash
+followed by anything else is an error.
+
+A string that is shown as a value, such as the result of a program, is written
+between double quotes and with escapes, so that it reads as it can be typed.
+\verb|display| writes its characters themselves.
+
+Numbers are
 integers (\verb|-42|), fractions (\verb|3/4|), decimals (\verb|1.5|,
 \verb|1e3|), complex numbers (\verb|1+2i|), \verb|+inf.0|, \verb|-inf.0| and
 \verb|+nan.0|. Integers and fractions are exact.
