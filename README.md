@@ -62,3 +62,6 @@ $ git clone https://github.com/source-academy/scm-slang.git
 $ cd scm-slang
 $ yarn
 ```
+
+The build also writes `dist/scheme-runner.cjs`, which runs a program without a
+host: `runInContext(code, undefined, { chapter, output })`.

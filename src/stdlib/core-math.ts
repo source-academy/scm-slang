@@ -899,7 +899,7 @@ export function coerce_to_number(a: SchemeNumber): number {
 // these functions deal with checking the type of a number.
 export function is_number(a: any): boolean {
   return (
-    a.numberType !== undefined &&
+    a?.numberType !== undefined &&
     Object.values(NumberType).includes(a.numberType)
   );
 }
