@@ -48,7 +48,13 @@ export class SchemeParser implements Parser {
   // Data may hold the empty list as a value, which source code may not write
   private emptyListIsValue = false;
 
-  constructor(source: string, tokens: Token[], chapter: number = Infinity) {
+  constructor(
+    source: string,
+    tokens: Token[],
+    chapter: number = Infinity,
+    // Full Scheme accepts an import after other forms, as Full Python does
+    private readonly importsAnywhere = chapter >= MACRO_CHAPTER
+  ) {
     this.source = source;
     this.tokens = tokens;
     this.chapter = chapter;
@@ -2020,8 +2026,6 @@ export class SchemeParser implements Parser {
     }
     // collect all top-level elements
     const topElements: Expression[] = [];
-    // Full Scheme accepts an import after other forms, as Full Python does
-    const importsAnywhere = this.chapter >= MACRO_CHAPTER;
     let seenOtherForm = false;
     while (!this.isAtEnd()) {
       if (this.peek().type === TokenType.EOF) {
@@ -2036,7 +2040,7 @@ export class SchemeParser implements Parser {
       this.topLevelForm = undefined;
       if (!(convertedElement instanceof Atomic.Import)) {
         seenOtherForm = true;
-      } else if (seenOtherForm && !importsAnywhere) {
+      } else if (seenOtherForm && !this.importsAnywhere) {
         throw this.misplacedImport(
           currentElement as Group,
           "must come before the other forms"

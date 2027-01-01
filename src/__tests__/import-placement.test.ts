@@ -1,3 +1,4 @@
+import { runInContext } from "../runner/schemeRunner";
 import { schemeParse } from "../transpiler";
 
 const IMPORT = '(import "rune" (heart))';
@@ -39,4 +40,15 @@ test.each([
 test("a quoted import is data", () => {
   expect(parses(`(define x '${IMPORT})`, 4)).not.toThrow();
   expect(parses(`(define x '${IMPORT})`, Infinity)).not.toThrow();
+});
+
+test("the runner keeps the rule of the chapter it is given", async () => {
+  const code = `(define x 1) ${IMPORT}`;
+  // Without modules the import fails later, once the program has been accepted
+  await expect(runInContext(code, undefined)).rejects.not.toThrow(
+    "An import must"
+  );
+  await expect(runInContext(code, undefined, { chapter: 4 })).rejects.toThrow(
+    "An import must come before the other forms"
+  );
 });
