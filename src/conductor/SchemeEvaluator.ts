@@ -7,15 +7,12 @@
  * Adapted from py-slang's PyEvaluator.
  */
 
-// @ts-ignore - conductor is ESM, we're CommonJS; dynamic import in src/index.ts handles this
 import { BasicEvaluator } from "@sourceacademy/conductor/runner";
-// @ts-ignore - same reason
 import {
   EvaluatorError,
   EvaluatorRuntimeError,
 } from "@sourceacademy/conductor/common";
-// @ts-ignore - same reason
-import type { IRunnerPlugin } from "@sourceacademy/conductor/runner/types";
+import type { IRunnerPlugin } from "@sourceacademy/conductor/runner";
 import { ModuleLoaderRunnerPlugin } from "@sourceacademy/runner-module-loader";
 import type { Finished, Result } from "../types.js";
 import type { CseContext } from "../cse-machine/context.js";
