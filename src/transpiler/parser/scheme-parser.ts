@@ -40,6 +40,8 @@ export class SchemeParser implements Parser {
   private readonly chapter: number;
   private current: number = 0;
   private quoteMode: QuoteMode = QuoteMode.NONE;
+  // How many quasiquotations an unquote has to leave before it evaluates anything
+  private quasiDepth = 0;
 
   // Data may hold the empty list as a value, which source code may not write
   private emptyListIsValue = false;
@@ -354,101 +356,79 @@ export class SchemeParser implements Parser {
       case TokenType.QUOTE:
         this.validateChapter(<Token>affector, QUOTING_CHAPTER);
         if (this.quoteMode !== QuoteMode.NONE) {
-          const innerGroup = this.parseExpression(target);
-          const newSymbol = new Atomic.Symbol(
-            this.toLocation(<Token>affector),
-            "quote"
-          );
-
-          const newLocation = newSymbol.location.merge(innerGroup.location);
-          // wrap the entire expression in a list
-          return new Extended.List(newLocation, [newSymbol, innerGroup]);
+          return this.quotedForm("quote", <Token>affector, target);
         }
         this.quoteMode = QuoteMode.QUOTE;
         const quotedExpression = this.parseExpression(target);
         this.quoteMode = QuoteMode.NONE;
         return quotedExpression;
       case TokenType.BACKTICK:
-      case TokenType.QUASIQUOTE:
+      case TokenType.QUASIQUOTE: {
         this.validateChapter(<Token>affector, QUOTING_CHAPTER);
-        if (this.quoteMode !== QuoteMode.NONE) {
-          const innerGroup = this.parseExpression(target);
-          const newSymbol = new Atomic.Symbol(
-            this.toLocation(<Token>affector),
-            "quasiquote"
-          );
-
-          const newLocation = newSymbol.location.merge(innerGroup.location);
-          // wrap the entire expression in a list
-          return new Extended.List(newLocation, [newSymbol, innerGroup]);
+        if (this.quoteMode === QuoteMode.QUOTE) {
+          return this.quotedForm("quasiquote", <Token>affector, target);
         }
+        if (this.quoteMode === QuoteMode.QUASIQUOTE) {
+          this.quasiDepth++;
+          const nested = this.quotedForm("quasiquote", <Token>affector, target);
+          this.quasiDepth--;
+          return nested;
+        }
+        // An unquoted expression may hold a quasiquotation of its own, inside another one
+        const outerDepth = this.quasiDepth;
         this.quoteMode = QuoteMode.QUASIQUOTE;
-        const quasiquotedExpression = this.parseExpression(target);
+        this.quasiDepth = 1;
+        const quasiquoted = this.parseExpression(target);
         this.quoteMode = QuoteMode.NONE;
-        if (quasiquotedExpression instanceof Atomic.SpliceMarker) {
+        this.quasiDepth = outerDepth;
+        if (quasiquoted instanceof Atomic.SpliceMarker) {
           this.rejectSplice(<Token>affector);
         }
-        return quasiquotedExpression;
+        return quasiquoted;
+      }
       case TokenType.COMMA:
       case TokenType.UNQUOTE:
-        this.validateChapter(<Token>affector, QUOTING_CHAPTER);
-        let preUnquoteMode = this.quoteMode;
-        if (preUnquoteMode === QuoteMode.NONE) {
-          throw new ParserError.UnsupportedTokenError(
-            this.source,
-            (<Token>affector).pos,
-            <Token>affector
-          );
-        }
-        if (preUnquoteMode === QuoteMode.QUOTE) {
-          const innerGroup = this.parseExpression(target);
-          const newSymbol = new Atomic.Symbol(
-            this.toLocation(<Token>affector),
-            "unquote"
-          );
-
-          const newLocation = newSymbol.location.merge(innerGroup.location);
-          // wrap the entire expression in a list
-          return new Extended.List(newLocation, [newSymbol, innerGroup]);
-        }
-        this.quoteMode = QuoteMode.NONE;
-        const unquotedExpression = this.parseExpression(target);
-        this.quoteMode = preUnquoteMode;
-        return unquotedExpression;
       case TokenType.COMMA_AT:
-      case TokenType.UNQUOTE_SPLICING:
+      case TokenType.UNQUOTE_SPLICING: {
         this.validateChapter(<Token>affector, QUOTING_CHAPTER);
-        let preUnquoteSplicingMode = this.quoteMode;
-        if (preUnquoteSplicingMode === QuoteMode.NONE) {
+        const { type, pos } = <Token>affector;
+        const splicing =
+          type === TokenType.COMMA_AT || type === TokenType.UNQUOTE_SPLICING;
+        const name = splicing ? "unquote-splicing" : "unquote";
+        if (this.quoteMode === QuoteMode.NONE) {
           throw new ParserError.UnexpectedFormError(
             this.source,
-            (<Token>affector).pos,
+            pos,
             <Token>affector
           );
         }
-        if (preUnquoteSplicingMode === QuoteMode.QUOTE) {
-          const innerGroup = this.parseExpression(target);
-          const newSymbol = new Atomic.Symbol(
-            this.toLocation(<Token>affector),
-            "unquote-splicing"
-          );
-
-          const newLocation = newSymbol.location.merge(innerGroup.location);
-          // wrap the entire expression in a list
-          return new Extended.List(newLocation, [newSymbol, innerGroup]);
+        if (this.quoteMode === QuoteMode.QUOTE) {
+          return this.quotedForm(name, <Token>affector, target);
+        }
+        if (this.quasiDepth > 1) {
+          this.quasiDepth--;
+          const nested = this.quotedForm(name, <Token>affector, target);
+          this.quasiDepth++;
+          return nested;
         }
         this.quoteMode = QuoteMode.NONE;
-        const unquoteSplicedExpression = this.parseExpression(target);
-        this.quoteMode = preUnquoteSplicingMode;
-        const newLocation = this.toLocation(<Token>affector).merge(
-          unquoteSplicedExpression.location
+        const unquoted = this.parseExpression(target);
+        this.quoteMode = QuoteMode.QUASIQUOTE;
+        if (!splicing) {
+          return unquoted;
+        }
+        const location = this.toLocation(<Token>affector).merge(
+          unquoted.location
         );
-        return new Atomic.SpliceMarker(newLocation, unquoteSplicedExpression);
+        return new Atomic.SpliceMarker(location, unquoted);
+      }
       case TokenType.HASH_VECTOR:
-        // vectors quote over all elements inside.
+        // A vector is quoted, unless it is part of a quasiquotation
         this.validateChapter(<Token>affector, VECTOR_CHAPTER);
-        let preVectorQuoteMode = this.quoteMode;
-        this.quoteMode = QuoteMode.QUOTE;
+        const preVectorQuoteMode = this.quoteMode;
+        if (preVectorQuoteMode === QuoteMode.NONE) {
+          this.quoteMode = QuoteMode.QUOTE;
+        }
         const vector = this.parseVector(group);
         this.quoteMode = preVectorQuoteMode;
         return vector;
@@ -459,6 +439,14 @@ export class SchemeParser implements Parser {
           <Token>affector
         );
     }
+  }
+
+  // A quotation that is itself quoted is the list of its name and its operand
+  private quotedForm(name: string, affector: Token, target: Datum): Expression {
+    const symbol = new Atomic.Symbol(this.toLocation(affector), name);
+    const operand = this.parseExpression(target);
+    const location = symbol.location.merge(operand.location);
+    return new Extended.List(location, [symbol, operand]);
   }
 
   private parseNormalGroup(group: Group): Expression {
@@ -676,6 +664,21 @@ export class SchemeParser implements Parser {
     // we now know that the group is at least of length 2
 
     const groupElements = group.unwrap();
+
+    // (unquote x) and (quasiquote x) mean in a quasiquotation what ,x and `x do
+    const [head] = groupElements;
+    if (
+      this.quoteMode === QuoteMode.QUASIQUOTE &&
+      group.length() === 2 &&
+      isToken(head) &&
+      [
+        TokenType.QUASIQUOTE,
+        TokenType.UNQUOTE,
+        TokenType.UNQUOTE_SPLICING,
+      ].includes(head.type)
+    ) {
+      return this.parseAffectorGroup(group);
+    }
 
     const [listElements, cdrElement] = this.destructureList(groupElements);
 
