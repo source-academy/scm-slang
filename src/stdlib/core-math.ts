@@ -505,22 +505,18 @@ export class SchemeRational {
       }
       return gcd(b, a.valueOf() % b.valueOf());
     };
-    const divisor = gcd(numerator, denominator);
-    const numeratorSign = numerator < 0n ? -1n : 1n;
-    const denominatorSign = denominator < 0n ? -1n : 1n;
-    // determine the sign of the result
-    const sign = numeratorSign * denominatorSign;
-    // remove the sign from the numerator and denominator
-    numerator = numerator * numeratorSign;
-    denominator = denominator * denominatorSign;
+    const common = gcd(numerator, denominator);
+    // the remainder keeps the sign of the dividend, so this can be negative
+    const divisor = common < 0n ? -common : common;
+    const negative = numerator < 0n !== denominator < 0n;
+    const absolute = (n: bigint) => (n < 0n ? -n : n);
+    numerator = (negative ? -1n : 1n) * (absolute(numerator) / divisor);
+    denominator = absolute(denominator) / divisor;
     // if the denominator is 1, we can return an integer
     if (denominator === 1n && !force) {
-      return SchemeInteger.build(sign * numerator);
+      return SchemeInteger.build(numerator);
     }
-    return new SchemeRational(
-      (sign * numerator) / divisor,
-      denominator / divisor
-    );
+    return new SchemeRational(numerator, denominator);
   }
 
   getNumerator(): bigint {
