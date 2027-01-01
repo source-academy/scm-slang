@@ -20,6 +20,17 @@ describe("what the book uses", () => {
     ["(< (random 3) 3)", "#t", 1],
     ["(number? (runtime))", "#t", 1],
     ["nil", "()", 2],
+    ["(memv 2 (list 1 2 3))", "(2 3)", 2],
+    ["(member (list 2) (list (list 1) (list 2)))", "((2))", 2],
+    ["(member 3 (list 1 2 5) <)", "(5)", 2],
+    ["(assq 'b (list (list 'a 1) (list 'b 2)))", "(b 2)", 2],
+    ["(assoc (list 'b) (list (list (list 'a) 1)))", "#f", 2],
+    ["(assv 1 (list (list 1 2)))", "(1 2)", 2],
+    ["(exact->inexact 1/4)", "0.25", 1],
+    [`${integers} (stream-head (stream-tail s 2) 3)`, "(3 4 5)", 3],
+    ["(stream-head (cons-stream 1 (car '())) 1)", "(1)", 3],
+    ["(define (f delay) (+ delay 1)) (f 2)", "3", 1],
+    ["(define delay 2) (set! delay (+ delay 1)) delay", "3", 3],
     ["(cond (false 1) (else 2 3))", "3", 1],
     ["(define x 1) (cond (false x) (else (set! x 2) x))", "2", 3],
     ["'else", "else", 2],
@@ -94,3 +105,33 @@ test.each([
   const program = `(eval (quote ${code}) user-initial-environment)`;
   expect((await run(program, 4)).value).toBe(expected);
 });
+
+test("read takes the next datum that is typed", async () => {
+  const inputs = ["(define (f) 'else)", "x"];
+  const { value } = (await runInContext(
+    "(define a (read)) (define b (read)) (list a b)",
+    undefined,
+    { chapter: 4, input: async () => inputs.shift()! }
+  )) as { value: unknown };
+  expect(formatSchemeValue(value)).toBe("((define (f) (quote else)) x)");
+});
+
+test("read fails without input", async () => {
+  await expect(runInContext("(read)", undefined, {})).rejects.toThrow(
+    "no input"
+  );
+});
+
+test.each(['x) (display "ran") (quote y', "x) (car '()", "x y", ""])(
+  "read does not run %j",
+  async text => {
+    const output: string[] = [];
+    await expect(
+      runInContext("(read)", undefined, {
+        input: async () => text,
+        output: (line: string) => output.push(line),
+      })
+    ).rejects.toThrow();
+    expect(output).toEqual([]);
+  }
+);

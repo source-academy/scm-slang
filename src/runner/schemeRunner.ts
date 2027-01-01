@@ -7,7 +7,10 @@
 
 import { schemeParse } from "../transpiler";
 import { runCSEMachine } from "../cse-machine/runCSEMachine";
-import { createGlobalEnvironment } from "../cse-machine/environment";
+import {
+  createGlobalEnvironment,
+  type Environment,
+} from "../cse-machine/environment";
 import { importModules, type Modules } from "../modules/importModules";
 import { Representation } from "../types";
 import type { Finished, Result } from "../types";
@@ -21,7 +24,21 @@ export interface IOptions {
   stepLimit: number;
   chapter: number;
   output?: (text: string) => void;
+  /** Resolves to the text of the next datum for read. */
+  input?: () => Promise<string>;
   modules?: (flushOutput: () => void) => Modules;
+}
+
+function datumReader(env: Environment, input: () => Promise<string>) {
+  return async () => {
+    env.flush?.();
+    const datum = schemeParse(`'${await input()}`, 4);
+    // only the first datum is quoted: anything after it would run as code
+    if (datum.body.length !== 1) {
+      throw new Error("read: expected a single datum");
+    }
+    return runCSEMachine(datum, { control: [], stash: [], env }).value;
+  };
 }
 
 export async function runInContext(
@@ -38,6 +55,9 @@ export async function runInContext(
     env: createGlobalEnvironment(options.output, chapter),
   };
   const env = machine.env;
+  if (options.input) {
+    env.nextDatum = datumReader(env, options.input);
+  }
   await importModules(
     program,
     env,

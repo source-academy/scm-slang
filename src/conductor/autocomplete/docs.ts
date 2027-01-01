@@ -48,6 +48,8 @@ const TABLE = `
 (round x) | The integer that is closest to x.
 (exact z) | The exact number that is closest to z.
 (inexact z) | The inexact number that is closest to z.
+(exact->inexact z) | z as an inexact number.
+(inexact->exact z) | z as an exact number.
 (numerator q) | The numerator of q.
 (denominator q) | The denominator of q.
 (make-rectangular x y) | The complex number x + yi.
@@ -150,6 +152,11 @@ false | The boolean #f.
 (string->list s) | The list of the characters of s.
 (for-each f xs ...) | Applies f to the elements, in order.
 (memq x xs) | The part of xs that starts with x, or #f.
+(memv x xs) | Like memq, comparing with eqv?.
+(member x xs) | Like memq, comparing with equal?.
+(assq key alist) | The first pair in alist whose car is key by eq?, or #f.
+(assv key alist) | Like assq, comparing with eqv?.
+(assoc key alist) | Like assq, comparing with equal?.
 nil | The empty list.
 (symbol? v) | Whether v is a symbol.
 (symbol=? a b) | Whether the symbols are equal.
@@ -185,9 +192,12 @@ the-empty-stream | The stream with no elements.
 (stream-filter predicate s) | The elements of the stream that satisfy the predicate.
 (stream-for-each f s) | Applies f to the elements, in order.
 (stream-ref s k) | The element of the stream at index k.
+(stream-head s k) | The list of the first k elements of the stream.
+(stream-tail s k) | The stream without its first k elements.
 (stream-append s1 s2) | The elements of s1 and then those of s2.
 (eval expression user-initial-environment) | Evaluates an expression that is given as data, in the global environment.
 user-initial-environment | The global environment.
+(read) | The next datum that the user types.
 `;
 
 export type Documentation = {
