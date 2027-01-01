@@ -92,27 +92,3 @@ export function decode(identifier: string): string {
     );
   }
 }
-
-/**
- * Initialize conductor integration dynamically.
- * This allows conductor (ESM) to load scm-slang (CommonJS) without conflicts.
- * Only runs in browser environment (where `self` and `globalThis.import` exist).
- */
-if (
-  typeof (globalThis as any).import === "function" &&
-  "conductor" in (globalThis as any)
-) {
-  Promise.all([
-    (globalThis as any).import("@sourceacademy/conductor/runner/util"),
-    (globalThis as any).import("./conductor/SchemeEvaluator"),
-  ])
-    .then(([{ initialise }, { default: SchemeEvaluator }]) => {
-      const { runnerPlugin, conduit } = initialise(SchemeEvaluator);
-      (globalThis as any).scmSlangRunnerPlugin = runnerPlugin;
-      (globalThis as any).scmSlangConduit = conduit;
-      console.log("[scm-slang] Conductor integration initialized");
-    })
-    .catch(err => {
-      console.error("[scm-slang] Conductor initialization error:", err);
-    });
-}
