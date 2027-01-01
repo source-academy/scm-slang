@@ -1,4 +1,4 @@
-# Concurrent evaluator (design)
+# Concurrent evaluator
 
 An evaluator for SICP section 3.4: Scheme §3 plus threads that take turns on the
 CSE machine. The other evaluators do not change in behaviour.
@@ -90,8 +90,8 @@ holds the machine until the module answers.
 ## Packaging
 
 - Bundle `dist/scm-slang-evaluator-3-concurrent.js`, built from the same sources.
-- In the language directory, a second evaluator of Scheme §3. The sequential one
-  stays the default.
+- In the language directory, a language of its own, Scheme §3 Concurrent.
+- `docs/specs/scheme_concurrency.tex` specifies the language.
 
 ## Tests
 
@@ -106,12 +106,7 @@ lists. For `x` starting at 10, with `(* x x)` and `(+ x 1)`:
 Also: the deadlock of `serialized-exchange` is reported, a seed repeats its run,
 and `for-each` can be interrupted.
 
-## Order of work
-
-1. `step(thread)`, with no change in behaviour.
-2. Requests from the built-ins, also with no change in behaviour.
-3. Scheduler, the new names and the evaluator bundle.
-4. Language directory entry and the specification.
+## SICP
 
 The programs of section 3.4.2 in SICP define `parallel-execute` with MIT Scheme's
 threads. Running them here needs a version without that definition.
