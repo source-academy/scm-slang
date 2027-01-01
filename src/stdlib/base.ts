@@ -759,7 +759,6 @@ export const reduce$45$right: Function = procedural(function* (
     : yield call(fold$45$right, f, car(xs), cdr(xs));
 });
 
-// As in SRFI 1: each list is compared with the next, element by element
 export const list$61$: Function = procedural(function* (
   elt: (x: any, y: any) => boolean,
   ...lists: core.List[]
@@ -772,7 +771,6 @@ export const list$61$: Function = procedural(function* (
       xs = cdr(xs);
       ys = cdr(ys);
     }
-    // One list is longer than the other
     if (xs !== ys) return false;
   }
   return true;
