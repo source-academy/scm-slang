@@ -40,7 +40,17 @@
 \item \verb|(string-map f s)|, \verb|(string-for-each f s)|
 \item \verb|number->string|, \verb|string->number|
 \end{itemize}
-There is no character type: a character is a string of length one.
+
+\subsection*{Characters}
+A character is written \verb|#\a|, by its name, as in \verb|#\space| or
+\verb|#\newline|, or by its hexadecimal code, as in \verb|#\x41|.
+\begin{itemize}
+\item \verb|char?|, \verb|char=?|, \verb|char<?|, \verb|char<=?|,
+  \verb|char>?|, \verb|char>=?|
+\item \verb|char->integer|, \verb|integer->char|
+\item \verb|char-upcase|, \verb|char-downcase|, \verb|char-alphabetic?|,
+  \verb|char-numeric?|, \verb|char-whitespace?|
+\end{itemize}
 
 \subsection*{Output and errors}
 \begin{itemize}

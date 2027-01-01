@@ -1,3 +1,4 @@
+import { SchemeChar } from "../stdlib/char";
 export interface FormatOptions {
   quoteStrings?: boolean;
 }
@@ -73,6 +74,9 @@ export function formatSchemeValue(
   // The number's own text: converting it to a JavaScript number first would lose exactness
   if (isSchemeNumber(value)) return value.toString();
   if (typeof value === "boolean") return value ? "#t" : "#f";
+  if (value instanceof SchemeChar) {
+    return quoteStrings ? value.write() : value.value;
+  }
   if (typeof value === "string") {
     return quoteStrings ? writeString(value) : value;
   }

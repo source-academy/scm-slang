@@ -65,6 +65,7 @@ export class Group {
         token.type === TokenType.NUMBER ||
         token.type === TokenType.STRING ||
         token.type === TokenType.BOOLEAN ||
+        token.type === TokenType.VALUE ||
         // a quoted keyword is a symbol; unquoted, the parser rejects it
         isKeyword(token)
       );

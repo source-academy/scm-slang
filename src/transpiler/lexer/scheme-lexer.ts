@@ -6,6 +6,7 @@
 // Crafting Interpreters: https://craftinginterpreters.com/
 // py-slang: https://github.com/source-academy/py-slang
 
+import { CHAR_NAMES, SchemeChar } from "../../stdlib/char";
 import { stringIsSchemeNumber } from "../../stdlib/core-math";
 import { Token } from "../types/tokens/token";
 import { TokenType } from "../types/tokens/token-type";
@@ -154,8 +155,9 @@ export class SchemeLexer implements Lexer {
 
           // ensure that the next character is a vector
           this.addToken(TokenType.HASH_VECTOR);
+        } else if (this.match("\\")) {
+          this.charToken();
         } else {
-          // chars are not currently supported
           throw new LexerError.UnexpectedCharacterError(this.line, this.col, c);
         }
         break;
@@ -319,6 +321,38 @@ export class SchemeLexer implements Lexer {
       throw new LexerError.UnknownEscapeError(this.line, this.col, c);
     }
     return value;
+  }
+
+  // What follows #\ is a character, its name, or x and its hexadecimal code
+  private charToken(): void {
+    if (this.isAtEnd()) {
+      throw new LexerError.UnexpectedEOFError(this.line, this.col);
+    }
+    // The first character may be one that ends a name, as in #\( and #\;
+    const first = String.fromCodePoint(this.source.codePointAt(this.current)!);
+    this.current += first.length;
+    this.col += first.length;
+    while (this.isValidIdentifier(this.peek())) this.advance();
+
+    const name = this.source.substring(this.start + 2, this.current);
+    const code = /^x[0-9a-fA-F]+$/.test(name)
+      ? parseInt(name.slice(1), 16)
+      : -1;
+    const value =
+      name === first
+        ? first
+        : (CHAR_NAMES.get(name) ??
+          (code >= 0 && code <= 0x10ffff
+            ? String.fromCodePoint(code)
+            : undefined));
+    if (value === undefined) {
+      throw new LexerError.UnexpectedCharacterError(this.line, this.col, "#");
+    }
+    this.addToken(TokenType.VALUE, SchemeChar.of(value));
+    if (first === "\n") {
+      this.line++;
+      this.col = 0;
+    }
   }
 
   private booleanToken(): void {

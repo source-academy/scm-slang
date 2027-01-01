@@ -78,6 +78,19 @@ LOG10E | The logarithm of e to the base 10.
 (make-string k character) | A string of k copies of the character.
 (string-length s) | The length of s.
 (string-ref s k) | The character of s at index k.
+(char? x) | Whether x is a character.
+(char=? c d ...) | Whether the characters are equal.
+(char<? c d ...) | Whether the characters increase.
+(char<=? c d ...) | Whether the characters do not decrease.
+(char>? c d ...) | Whether the characters decrease.
+(char>=? c d ...) | Whether the characters do not increase.
+(char->integer c) | The code of c.
+(integer->char n) | The character with the code n.
+(char-upcase c) | c in upper case.
+(char-downcase c) | c in lower case.
+(char-alphabetic? c) | Whether c is a letter.
+(char-numeric? c) | Whether c is a digit.
+(char-whitespace? c) | Whether c is white space.
 (substring s start end) | The part of s from start up to, and not including, end.
 (string-append s ...) | The strings, one after the other.
 (string-copy s) | A copy of s.

@@ -1,3 +1,4 @@
+import { SchemeChar } from "./char";
 import * as core from "./core";
 import { andThen, call, procedural, type Steps } from "./procedure";
 import { formatSchemeValue } from "../utils/scheme-format";
@@ -931,25 +932,21 @@ export const equal$63$ = function (x: any, y: any): boolean {
 
 export const string$63$: Function = (s: any) => typeof s === "string";
 
+function charValue(name: string, char: unknown): string {
+  if (!(char instanceof SchemeChar)) {
+    error(`${name}: expected a character`);
+  }
+  return (char as SchemeChar).value;
+}
+
 export const make$45$string: Function = (
   n: core.SchemeNumber,
-  ch: string = " "
-) => {
-  // make sure that the character is a single character
-  if (ch.length !== 1) {
-    error("make-string: expected single character");
-  }
+  char: SchemeChar = SchemeChar.of(" ")
+) =>
+  charValue("make-string", char).repeat(Math.max(0, core.coerce_to_number(n)));
 
-  let result = "";
-
-  for (let i = 0; i < core.coerce_to_number(n); i++) {
-    result += ch;
-  }
-
-  return result;
-};
-
-export const string = (...args: string[]) => args.join("");
+export const string = (...chars: SchemeChar[]) =>
+  chars.map(char => charValue("string", char)).join("");
 
 export const string$45$length: Function = (s: string) =>
   make_number(String(s.length));
@@ -959,7 +956,7 @@ export const string$45$ref: Function = (s: string, i: core.SchemeNumber) => {
   if (index < 0 || index >= s.length) {
     error("string-ref: index out of bounds");
   }
-  return s[index];
+  return SchemeChar.of(s[index]);
 };
 
 export const string$61$$63$: Function = (s1: string, s2: string) => s1 === s2;
@@ -987,7 +984,8 @@ export const substring: Function = (
   return s.substring(s_start, s_end);
 };
 
-export const string$45$append: Function = string;
+export const string$45$append: Function = (...strings: string[]) =>
+  strings.join("");
 
 export const string$45$copy: Function = (s: string) => s;
 
@@ -997,7 +995,7 @@ export const string$45$map: Function = procedural(function* (
 ) {
   let result = "";
   for (let i = 0; i < s.length; i++) {
-    result += yield call(f, s[i]);
+    result += charValue("string-map", yield call(f, SchemeChar.of(s[i])));
   }
   return result;
 });
@@ -1007,7 +1005,7 @@ export const string$45$for$45$each: Function = procedural(function* (
   s: string
 ) {
   for (let i = 0; i < s.length; i++) {
-    yield call(f, s[i]);
+    yield call(f, SchemeChar.of(s[i]));
   }
 });
 
@@ -1025,7 +1023,7 @@ export const number$45$$62$string: Function = (n: core.SchemeNumber) =>
 export const string$45$$62$list: Function = (s: string) => {
   let result = null;
   for (let i = s.length - 1; i >= 0; i--) {
-    result = cons(s[i], result);
+    result = cons(SchemeChar.of(s[i]), result);
   }
   return result;
 };
@@ -1034,11 +1032,61 @@ export const list$45$$62$string: Function = (l: core.List) => {
   let result = "";
   let current = l;
   while (current !== null) {
-    result += String(car(current));
+    result += charValue("list->string", car(current));
     current = cdr(current);
   }
   return result;
 };
+
+// character operations
+
+export const char$63$: Function = (x: unknown) => x instanceof SchemeChar;
+
+function charComparison(
+  name: string,
+  holds: (a: number, b: number) => boolean
+) {
+  return (...chars: unknown[]): boolean => {
+    const codes = chars.map(char => charValue(name, char).codePointAt(0)!);
+    return codes.every((code, i) => i === 0 || holds(codes[i - 1], code));
+  };
+}
+
+export const char$61$$63$: Function = charComparison(
+  "char=?",
+  (a, b) => a === b
+);
+export const char$60$$63$: Function = charComparison("char<?", (a, b) => a < b);
+export const char$62$$63$: Function = charComparison("char>?", (a, b) => a > b);
+export const char$60$$61$$63$: Function = charComparison(
+  "char<=?",
+  (a, b) => a <= b
+);
+export const char$62$$61$$63$: Function = charComparison(
+  "char>=?",
+  (a, b) => a >= b
+);
+
+export const char$45$$62$integer: Function = (char: unknown) =>
+  make_number(String(charValue("char->integer", char).codePointAt(0)!));
+
+export const integer$45$$62$char: Function = (n: core.SchemeNumber) =>
+  SchemeChar.of(String.fromCodePoint(core.coerce_to_number(n)));
+
+export const char$45$upcase: Function = (char: unknown) =>
+  SchemeChar.of(charValue("char-upcase", char).toUpperCase());
+
+export const char$45$downcase: Function = (char: unknown) =>
+  SchemeChar.of(charValue("char-downcase", char).toLowerCase());
+
+export const char$45$alphabetic$63$: Function = (char: unknown) =>
+  /\p{Alphabetic}/u.test(charValue("char-alphabetic?", char));
+
+export const char$45$numeric$63$: Function = (char: unknown) =>
+  /\p{Nd}/u.test(charValue("char-numeric?", char));
+
+export const char$45$whitespace$63$: Function = (char: unknown) =>
+  /\p{White_Space}/u.test(charValue("char-whitespace?", char));
 
 // Names that the book uses, beyond R7RS as well as within it
 

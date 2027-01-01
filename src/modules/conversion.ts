@@ -1,3 +1,4 @@
+import { SchemeChar } from "../stdlib/char";
 import { DataType } from "@sourceacademy/conductor/types";
 import type { IDataHandler, TypedValue } from "@sourceacademy/conductor/types";
 import * as stdlib from "../stdlib/base";
@@ -34,6 +35,10 @@ export class Conversion {
   async toModule(value: any): Promise<Value> {
     if (value === undefined) return { type: DataType.VOID, value: undefined };
     if (value === null) return { type: DataType.EMPTY_LIST, value: null };
+    // Modules have no type for characters
+    if (value instanceof SchemeChar) {
+      return { type: DataType.CONST_STRING, value: value.value };
+    }
     switch (typeof value) {
       case "boolean":
         return { type: DataType.BOOLEAN, value };

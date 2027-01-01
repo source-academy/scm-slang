@@ -190,6 +190,7 @@ export class SchemeParser implements Parser {
         case TokenType.NUMBER:
         case TokenType.BOOLEAN:
         case TokenType.STRING:
+        case TokenType.VALUE:
         case TokenType.DOT:
 
         case TokenType.DEFINE: // Chapter 1
