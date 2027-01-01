@@ -53,3 +53,26 @@ right and stop as soon as the value is decided.
   the names, as mutually recursive procedures need.
 \end{itemize}
 \fi
+
+\section{Modules}
+
+A program can use the
+\href{https://source-academy.github.io/modules/documentation/index.html}{modules
+of the Source Academy}, such as \verb|rune|, which draws pictures. The form
+\verb|(import "module" (name ...))| defines the names that it lists as the module
+exports them, underscores included:
+\begin{lstlisting}
+(import "rune" (show heart flip_vert))
+(show (flip_vert heart))
+\end{lstlisting}
+Write imports at the top level of a program, not inside a procedure. The module
+documentation is written for JavaScript, and its functions are called here as any
+procedure is: what it writes as \verb|show(heart)| is \verb|(show heart)|.
+
+\medskip
+A procedure of the program can be given to a module, and a function of a module
+can be given to a procedure such as \verb|map|. A whole number from a module is
+exact, and any other number is inexact. A symbol cannot be given to a module.
+\ifnum\schemechapter>3
+\verb|eval| cannot call a function of a module.
+\fi
