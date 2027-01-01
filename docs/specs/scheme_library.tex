@@ -79,11 +79,14 @@ procedures are a part of the list library
   \verb|take|, \verb|take-right|, \verb|drop|, \verb|drop-right|
 \item \verb|(map f xs ...)|, \verb|(filter predicate xs)|,
   \verb|(any predicate xs)|
-\item \verb|(fold-left f initial xs ...)| calls \verb|(f accumulated x ...)|
-  from the left, and \verb|(fold-right f initial xs ...)| calls
-  \verb|(f x ... accumulated)| from the right. \verb|fold| is the same as
-  \verb|fold-left|.
-\item \verb|reduce|, \verb|reduce-left|, \verb|reduce-right|
+\item \verb|(fold f initial xs ...)| calls \verb|(f x ... accumulated)| from the
+  left, and \verb|(fold-right f initial xs ...)| does so from the right.
+  \verb|(fold-left f initial xs ...)| calls \verb|(f accumulated x ...)| from the
+  left.
+\item \verb|(reduce f initial xs)|, \verb|(reduce-left f initial xs)| and
+  \verb|(reduce-right f initial xs)| are like \verb|fold|, \verb|fold-left| and
+  \verb|fold-right|, but start with an element of the list: the first, or for
+  \verb|reduce-right| the last. \verb|initial| is the result for the empty list.
 \item \verb|(list= elements-equal? xs ...)| tests whether the lists have the
   same length, and elements for which \verb|elements-equal?| is true.
 \item \verb|(apply f argument ... list)| calls \verb|f| with the arguments and the
