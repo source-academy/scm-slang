@@ -1,4 +1,5 @@
 import * as es from "estree";
+import { decode } from "..";
 import { apply, truthy } from "../stdlib/base";
 import { isProcedural, isPromise, type Steps } from "../stdlib/procedure";
 import type { CseContext } from "./context";
@@ -42,7 +43,21 @@ function evaluateInNewEnv(
   return runContext(context);
 }
 
+function checkArity({ params, schemeName }: Closure, count: number): void {
+  const rest = params.findIndex(param => param.type === "RestElement");
+  const required = rest === -1 ? params.length : rest;
+  if (count === required || (rest !== -1 && count > required)) {
+    return;
+  }
+  const atLeast = rest === -1 ? "" : "at least ";
+  const plural = required === 1 ? "" : "s";
+  throw new Error(
+    `${schemeName ?? "procedure"}: expected ${atLeast}${required} argument${plural}, but got ${count}`
+  );
+}
+
 function extendEnv(closure: Closure, args: any[]): Environment {
+  checkArity(closure, args.length);
   const funcEnv = createEnvironment(closure.env);
   for (let i = 0; i < closure.params.length; i++) {
     const param = closure.params[i];
@@ -246,6 +261,9 @@ function executeInstruction(
 
     case "define": {
       const value = context.stash.pop();
+      if (isClosure(value)) {
+        value.schemeName ??= decode(instr.name);
+      }
       defineVariable(instr.name, value, context.env);
       context.stash.push(undefined);
       return;

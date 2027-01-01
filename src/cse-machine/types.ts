@@ -10,6 +10,8 @@ export type Stash = any[];
 export interface Closure {
   (...args: any[]): any;
   tag: "closure";
+  /** The name that it was first defined with. */
+  schemeName?: string;
   params: es.Pattern[];
   body: es.BlockStatement | es.Expression;
   env: Environment;
