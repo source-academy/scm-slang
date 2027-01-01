@@ -19,6 +19,11 @@ import {
 /**
  * An enum representing the current quoting mode of the parser.
  */
+// SICP names a parameter delay, so that keyword is a name except at the head of a form
+function isName(token: Token): boolean {
+  return token.type === TokenType.IDENTIFIER || token.type === TokenType.DELAY;
+}
+
 enum QuoteMode {
   NONE,
   QUOTE,
@@ -255,6 +260,7 @@ export class SchemeParser implements Parser {
 
   private parseToken(token: Token): Expression {
     switch (token.type) {
+      case TokenType.DELAY:
       case TokenType.IDENTIFIER:
         return this.quoteMode === QuoteMode.NONE
           ? new Atomic.Identifier(this.toLocation(token), token.lexeme)
@@ -647,7 +653,7 @@ export class SchemeParser implements Parser {
     // if a rest element is detected,
     let convertedRest: Atomic.Identifier | undefined = undefined;
     if (isToken(formals)) {
-      if (formals.type !== TokenType.IDENTIFIER) {
+      if (!isName(formals)) {
         throw new ParserError.ExpectedFormError(
           this.source,
           formals.pos,
@@ -674,7 +680,7 @@ export class SchemeParser implements Parser {
               "<identifier>"
             );
           }
-          if (formal.type !== TokenType.IDENTIFIER) {
+          if (!isName(formal)) {
             throw new ParserError.ExpectedFormError(
               this.source,
               formal.pos,
@@ -768,7 +774,7 @@ export class SchemeParser implements Parser {
           "<identifier>"
         );
       }
-      if (functionName.type !== TokenType.IDENTIFIER) {
+      if (!isName(functionName)) {
         throw new ParserError.ExpectedFormError(
           this.source,
           functionName.pos,
@@ -795,7 +801,7 @@ export class SchemeParser implements Parser {
               "<identifier>"
             );
           }
-          if (formal.type !== TokenType.IDENTIFIER) {
+          if (!isName(formal)) {
             throw new ParserError.ExpectedFormError(
               this.source,
               formal.pos,
@@ -805,7 +811,7 @@ export class SchemeParser implements Parser {
           }
         }
       ) as [Atomic.Identifier[], Atomic.Identifier | undefined];
-    } else if (identifier.type !== TokenType.IDENTIFIER) {
+    } else if (!isName(identifier)) {
       throw new ParserError.ExpectedFormError(
         this.source,
         identifier.pos,
@@ -1037,7 +1043,7 @@ export class SchemeParser implements Parser {
           "<identifier>"
         );
       }
-      if (identifier.type !== TokenType.IDENTIFIER) {
+      if (!isName(identifier)) {
         throw new ParserError.ExpectedFormError(
           this.source,
           identifier.pos,
@@ -1108,14 +1114,14 @@ export class SchemeParser implements Parser {
       );
     }
     // Form: (cond (<pred> <body>)*)
-    //     | (cond (<pred> <body>)* (else <val>))
+    //     | (cond (<pred> <body>)* (else <body>+))
     // ensure that the group has at least 2 elements
     if (group.length() < 2) {
       throw new ParserError.ExpectedFormError(
         this.source,
         group.location.start,
         group,
-        "(cond (<pred> <body>*)* (else <val>)?)"
+        "(cond (<pred> <body>*)* (else <body>+)?)"
       );
     }
     const elements = group.unwrap();
@@ -1194,7 +1200,7 @@ export class SchemeParser implements Parser {
         this.source,
         lastClause.pos,
         lastClause,
-        "(<pred> <body>+) | (else <val>)"
+        "(<pred> <body>+) | (else <body>+)"
       );
     }
 
@@ -1203,7 +1209,7 @@ export class SchemeParser implements Parser {
         this.source,
         lastClause.firstToken().pos,
         lastClause.firstToken(),
-        "(<pred> <body>+) | (else <val>)"
+        "(<pred> <body>+) | (else <body>+)"
       );
     }
 
@@ -1214,15 +1220,6 @@ export class SchemeParser implements Parser {
     // verify that test is an else token
     if (isToken(test) && test.type === TokenType.ELSE) {
       isElse = true;
-      // verify that consequent is of length 1
-      if (consequent.length !== 1) {
-        throw new ParserError.ExpectedFormError(
-          this.source,
-          lastClause.location.start,
-          lastClause,
-          "(else <val>)"
-        );
-      }
     }
 
     // verify that consequent is at least 1 expression
@@ -1301,7 +1298,7 @@ export class SchemeParser implements Parser {
         "<identifier>"
       );
     }
-    if (identifier.type !== TokenType.IDENTIFIER) {
+    if (!isName(identifier)) {
       throw new ParserError.ExpectedFormError(
         this.source,
         identifier.pos,
@@ -1819,7 +1816,7 @@ export class SchemeParser implements Parser {
           "<identifier>"
         );
       }
-      if (identifierElement.type !== TokenType.IDENTIFIER) {
+      if (!isName(identifierElement)) {
         throw new ParserError.ExpectedFormError(
           this.source,
           identifierElement.pos,

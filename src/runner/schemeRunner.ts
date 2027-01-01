@@ -7,6 +7,11 @@
 
 import { schemeParse } from "../transpiler";
 import { runCSEMachine } from "../cse-machine/runCSEMachine";
+import {
+  createGlobalEnvironment,
+  type Environment,
+} from "../cse-machine/environment";
+import { importModules, type Modules } from "../modules/importModules";
 import { Representation } from "../types";
 import type { Finished, Result } from "../types";
 import type { CseContext } from "../cse-machine/context";
@@ -19,6 +24,21 @@ export interface IOptions {
   stepLimit: number;
   chapter: number;
   output?: (text: string) => void;
+  /** Resolves to the text of the next datum for read. */
+  input?: () => Promise<string>;
+  modules?: (flushOutput: () => void) => Modules;
+}
+
+function datumReader(env: Environment, input: () => Promise<string>) {
+  return async () => {
+    env.flush?.();
+    const datum = schemeParse(`'${await input()}`, 4);
+    // only the first datum is quoted: anything after it would run as code
+    if (datum.body.length !== 1) {
+      throw new Error("read: expected a single datum");
+    }
+    return runCSEMachine(datum, { control: [], stash: [], env }).value;
+  };
 }
 
 export async function runInContext(
@@ -29,17 +49,26 @@ export async function runInContext(
   const chapter = options.chapter ?? FULL_CHAPTER;
   // Macros are not implemented, so Full Scheme is parsed as §4
   const program = schemeParse(code, Math.min(chapter, 4));
-  const { value, context: updatedContext } = runCSEMachine(
+  const machine: CseContext = context ?? {
+    control: [],
+    stash: [],
+    env: createGlobalEnvironment(options.output, chapter),
+  };
+  const env = machine.env;
+  if (options.input) {
+    env.nextDatum = datumReader(env, options.input);
+  }
+  await importModules(
     program,
-    context,
-    options.output,
-    chapter
+    env,
+    options.modules?.(() => env.flush?.())
   );
+  const { value, context: updatedContext } = runCSEMachine(program, machine);
 
   const finished: Finished = {
     status: "finished",
     context: updatedContext,
-    value,
+    value: await value,
     representation: new Representation(v => formatSchemeValue(v)),
   };
 

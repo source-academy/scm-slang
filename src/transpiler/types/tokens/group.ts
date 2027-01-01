@@ -36,13 +36,37 @@ export class Group {
       );
     }
 
+    function isKeyword(token: Token) {
+      return [
+        TokenType.IF,
+        TokenType.LET,
+        TokenType.COND,
+        TokenType.ELSE,
+        TokenType.SET,
+        TokenType.BEGIN,
+        TokenType.DELAY,
+        TokenType.QUOTE,
+        TokenType.QUASIQUOTE,
+        TokenType.UNQUOTE,
+        TokenType.UNQUOTE_SPLICING,
+        TokenType.EXPORT,
+        TokenType.IMPORT,
+        TokenType.DEFINE,
+        TokenType.LAMBDA,
+        TokenType.DEFINE_SYNTAX,
+        TokenType.SYNTAX_RULES,
+      ].includes(token.type);
+    }
+
     // helper function to check if the token is a data type.
     function isDataType(token: Token) {
       return (
         token.type === TokenType.IDENTIFIER ||
         token.type === TokenType.NUMBER ||
         token.type === TokenType.STRING ||
-        token.type === TokenType.BOOLEAN
+        token.type === TokenType.BOOLEAN ||
+        // a quoted keyword is a symbol; unquoted, the parser rejects it
+        isKeyword(token)
       );
     }
 
