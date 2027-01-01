@@ -11,6 +11,7 @@ import {
   setVariable,
 } from "./environment";
 import { datumToProgram } from "./datum";
+import { isMachinePrimitive, type Thread } from "./scheduler";
 import { expandNode } from "./instrCreator";
 import type { Closure, ControlItem, Instruction } from "./types";
 import { isInstruction } from "./types";
@@ -128,8 +129,8 @@ function makeClosure(
   return closure;
 }
 
-// Calls on the machine's own control whatever can run there: a closure, eval, apply, and a
-// built-in that calls procedures. Returns the promise of a call that has to be waited for.
+// Calls on the machine's own control whatever can run there: a closure, eval, apply, a built-in
+// that calls procedures and one that acts on the machine. Returns the promise of a call that has to be waited for.
 function call(
   context: CseContext,
   callee: any,
@@ -143,6 +144,8 @@ function call(
   } else if (callee === apply) {
     const [procedure, ...rest] = args;
     return call(context, procedure, apply.spread(rest));
+  } else if (isMachinePrimitive(callee)) {
+    return callee.onMachine(context, args, call);
   } else if (isProcedural(callee)) {
     return resume(context, callee.steps(...args));
   } else {
@@ -300,6 +303,11 @@ function executeInstruction(
 
     case "resume":
       return resume(context, instr.steps, context.stash.pop());
+
+    // Only a thread pushes it
+    case "end-atomic":
+      (context as Thread).atomic--;
+      return;
   }
 }
 
@@ -364,7 +372,9 @@ export function runWithContext(program: es.Program, context: CseContext): any {
   };
   let value: any;
   try {
-    value = runContext(context);
+    value = context.scheduler
+      ? context.scheduler.run(context, step)
+      : runContext(context);
   } catch (error) {
     finish();
     throw error;

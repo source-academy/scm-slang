@@ -20,7 +20,7 @@ import type { IRunnerPlugin } from "@sourceacademy/conductor/runner/types";
 import { BaseAutoCompleteRunnerPlugin } from "@sourceacademy/runner-autocomplete";
 
 import { isInChapter } from "../../stdlib/chapters.js";
-import { documentation, toDocHTML } from "./docs.js";
+import { documentationOf, toDocHTML } from "./docs.js";
 import schemeMode, { specialForms } from "./mode.js";
 import { declarationsAt, nameAt } from "./names.js";
 
@@ -46,15 +46,22 @@ function isSubsequence(query: string, name: string): boolean {
   return i === query.length;
 }
 
-const libraryNames = (chapter: number) =>
-  [...documentation.keys()].filter(name => isInChapter(name, chapter)).sort();
+const libraryNames = (names: Iterable<string>, chapter: number) =>
+  [...names].filter(name => isInChapter(name, chapter)).sort();
 
 export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
   private readonly chapter: number;
+  private readonly documentation: ReturnType<typeof documentationOf>;
 
-  constructor(conduit: IConduit, channels: IChannel<any>[], chapter: number) {
+  constructor(
+    conduit: IConduit,
+    channels: IChannel<any>[],
+    chapter: number,
+    concurrent = false
+  ) {
     super(conduit, channels);
     this.chapter = chapter;
+    this.documentation = documentationOf(concurrent);
   }
 
   get mode(): SyntaxHighlightData {
@@ -96,8 +103,8 @@ export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
     for (const form of specialForms(this.chapter)) {
       add(form, CompletionItemKind.Keyword, 0);
     }
-    for (const name of libraryNames(this.chapter)) {
-      const doc = documentation.get(name)!;
+    for (const name of libraryNames(this.documentation.keys(), this.chapter)) {
+      const doc = this.documentation.get(name)!;
       const meta = doc.isProcedure
         ? CompletionItemKind.Function
         : CompletionItemKind.Variable;
@@ -114,7 +121,7 @@ export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
     const offset = offsetOf(code, position.line, position.character);
     const found = nameAt(code, offset);
     if (!found || !isInChapter(found.name, this.chapter)) return null;
-    const doc = documentation.get(found.name);
+    const doc = this.documentation.get(found.name);
     const declared = declarationsAt(code, offset).some(level =>
       level.some(({ name }) => name === found.name)
     );
@@ -129,8 +136,9 @@ export default class AutoCompletePlugin extends BaseAutoCompleteRunnerPlugin {
 
 export function registerAutoCompletePlugin(
   conductor: IRunnerPlugin,
-  chapter: number
+  chapter: number,
+  concurrent = false
 ): void {
-  conductor.registerPlugin(AutoCompletePlugin, chapter);
+  conductor.registerPlugin(AutoCompletePlugin, chapter, concurrent);
   void conductor.hostLoadPlugin(WEB_PLUGIN_ID);
 }
