@@ -114,6 +114,10 @@ procedures are a part of the list library
 \begin{itemize}
 \item \verb|set-car!|, \verb|set-cdr!|, \verb|(list-set! xs k value)|
 \item \verb|circular-list|, \verb|circular-list?|
+\item A pair or vector that contains itself is written with the datum labels of
+  R7RS: \verb|#0=| names it and \verb|#0#| stands for it, as in
+  \verb|#0=(1 2 . #0#)| for \verb|(circular-list 1 2)|. A program cannot be
+  written with these labels.
 \end{itemize}
 
 \subsection*{Vectors}
