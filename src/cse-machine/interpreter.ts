@@ -267,19 +267,24 @@ function dispatchNode(context: CseContext, node: es.Node): void {
   }
 }
 
+// Runs the next item of the control, which must not be empty. A promise is the result of a
+// call that has to be waited for: push its value on the stash before the next step.
+export function step(context: CseContext): Promise<any> | void {
+  const item = context.control.pop() as ControlItem;
+  if (isInstruction(item)) {
+    return executeInstruction(context, item);
+  }
+  dispatchNode(context, item as es.Node);
+}
+
 function runContext(context: CseContext): any {
   while (context.control.length > 0) {
-    const item = context.control.pop() as ControlItem;
-    if (isInstruction(item)) {
-      const pending = executeInstruction(context, item);
-      if (pending) {
-        return pending.then(value => {
-          context.stash.push(value);
-          return runContext(context);
-        });
-      }
-    } else {
-      dispatchNode(context, item as es.Node);
+    const pending = step(context);
+    if (pending) {
+      return pending.then(value => {
+        context.stash.push(value);
+        return runContext(context);
+      });
     }
   }
 
