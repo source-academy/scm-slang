@@ -687,7 +687,6 @@ export const reduce$45$left: Function = procedural(function* (
     : yield call(fold$45$left, f, car(xs), cdr(xs));
 });
 
-// The last two elements are combined first
 export const reduce$45$right: Function = procedural(function* (
   f: Function,
   ridentity: any,
