@@ -254,41 +254,46 @@ function integerOperands(
   name: string,
   a: core.SchemeInteger,
   b: core.SchemeInteger
-): [bigint, bigint] {
+): [bigint, bigint, (value: bigint) => core.SchemeNumber] {
   if (!integer$63$(a) || !integer$63$(b)) {
     error(`${name}: expected integers`);
   }
   if (atomic_equals(b, make_number(0))) {
     error(`${name}: division by zero`);
   }
-  return [a.getBigInt(), b.getBigInt()];
+  // An inexact operand makes the result inexact
+  const result =
+    exact$63$(a) && exact$63$(b)
+      ? (value: bigint) => core.SchemeInteger.build(value)
+      : (value: bigint) => core.SchemeReal.build(Number(value));
+  return [a.getBigInt(), b.getBigInt(), result];
 }
 
 export const quotient: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  const [x, y] = integerOperands("quotient", a, b);
-  return core.SchemeInteger.build(x / y);
+  const [x, y, result] = integerOperands("quotient", a, b);
+  return result(x / y);
 };
 
 export const remainder: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  const [x, y] = integerOperands("remainder", a, b);
-  return core.SchemeInteger.build(x % y);
+  const [x, y, result] = integerOperands("remainder", a, b);
+  return result(x % y);
 };
 
 export const modulo: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  const [x, y] = integerOperands("modulo", a, b);
+  const [x, y, result] = integerOperands("modulo", a, b);
   const rest = x % y;
   // the result takes the sign of the divisor
   const wrongSign = rest !== 0n && rest < 0n !== y < 0n;
-  return core.SchemeInteger.build(wrongSign ? rest + y : rest);
+  return result(wrongSign ? rest + y : rest);
 };
 
 function atomic_gcd(

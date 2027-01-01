@@ -1161,8 +1161,9 @@ export class SchemeParser implements Parser {
         new Atomic.Identifier(group.location, "undefined")
       );
     }
-    // Form: (cond (<pred> <body>)*)
-    //     | (cond (<pred> <body>)* (else <body>+))
+    // Form: (cond (<clause>)*)
+    //     | (cond (<clause>)* (else <body>+))
+    //   <clause> is (<pred> <body>*) or (<pred> => <procedure>)
     // ensure that the group has at least 2 elements
     if (group.length() < 2) {
       throw new ParserError.ExpectedFormError(
@@ -1179,6 +1180,8 @@ export class SchemeParser implements Parser {
     // Form: (<pred> <body>*)
     const convertedClauses: Expression[] = [];
     const convertedConsequents: Expression[] = [];
+    // the clauses with =>, by their index
+    const receivers = new Map<number, Expression>();
 
     for (const clause of clauses) {
       // Verify clause is a group with size no less than 1
@@ -1221,10 +1224,11 @@ export class SchemeParser implements Parser {
         const elseExpressions = consequent.map(
           this.parseExpression.bind(this)
         ) as Expression[];
-        return new Extended.Cond(
+        return this.condWithReceivers(
           group.location,
           convertedClauses,
           convertedConsequents,
+          receivers,
           elseExpressions.length === 1
             ? elseExpressions[0]
             : new Atomic.Sequence(
@@ -1238,6 +1242,25 @@ export class SchemeParser implements Parser {
 
       // Test is treated as a single expression
       const convertedTest = this.parseExpression(test);
+
+      const [arrow] = consequent;
+      if (arrow && isToken(arrow) && arrow.lexeme === "=>") {
+        if (consequent.length !== 2) {
+          throw new ParserError.ExpectedFormError(
+            this.source,
+            clause.location.start,
+            clause,
+            "(<pred> => <procedure>)"
+          );
+        }
+        receivers.set(
+          convertedClauses.length,
+          this.parseExpression(consequent[1]) as Expression
+        );
+        convertedClauses.push(convertedTest);
+        convertedConsequents.push(convertedTest);
+        continue;
+      }
 
       // Consequent is treated as a group of expressions
       const consequentExpressions = consequent.map(
@@ -1264,10 +1287,51 @@ export class SchemeParser implements Parser {
       convertedConsequents.push(convertedConsequent);
     }
 
-    return new Extended.Cond(
+    return this.condWithReceivers(
       group.location,
       convertedClauses,
-      convertedConsequents
+      convertedConsequents,
+      receivers
+    );
+  }
+
+  // (test => f) and the clauses after it become ((lambda (v) (if v (f v) (cond ...))) test)
+  private condWithReceivers(
+    location: Location,
+    predicates: Expression[],
+    consequents: Expression[],
+    receivers: Map<number, Expression>,
+    catchall?: Expression
+  ): Extended.Cond {
+    let end = predicates.length;
+    let rest = catchall;
+    for (const [index, receiver] of [...receivers].reverse()) {
+      const after = new Extended.Cond(
+        location,
+        predicates.slice(index + 1, end),
+        consequents.slice(index + 1, end),
+        rest
+      );
+      // a name with a space, which no receiver or later clause refers to
+      const value = new Atomic.Identifier(location, "=> value");
+      const choose = new Atomic.Conditional(
+        location,
+        value,
+        new Atomic.Application(location, receiver, [value]),
+        after
+      );
+      rest = new Atomic.Application(
+        location,
+        new Atomic.Lambda(location, choose, [value]),
+        [predicates[index]]
+      );
+      end = index;
+    }
+    return new Extended.Cond(
+      location,
+      predicates.slice(0, end),
+      consequents.slice(0, end),
+      rest
     );
   }
 

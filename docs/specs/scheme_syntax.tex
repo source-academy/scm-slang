@@ -12,7 +12,9 @@ evaluated in order, whose value is that of the last.
 \item \verb|(if test consequent)| and \verb|(if test consequent alternative)|.
   Without an alternative, the value is unspecified if the test is false.
 \item \verb|(cond (test body) ... (else body))| evaluates the body of the first
-  test that is true. The \verb|else| clause is optional and comes last.
+  test that is true. The \verb|else| clause is optional and comes last. A
+  clause \verb|(test => procedure)| applies the procedure to the value of the
+  test.
 \item \verb|(let ((name expression) ...) body)| evaluates all the expressions,
   and then the body, in a new scope in which the names have those values.
 \item \verb|(let name ((id expression) ...) body)| is a named \texttt{let}: within
