@@ -908,28 +908,47 @@ export const eq$63$ = function (x: any, y: any): boolean {
 
 export const eqv$63$ = eq$63$;
 
+// R7RS has equal? end on circular structures too. Two pairs or vectors that are being compared are
+// taken to be equal, so that they are not compared again: these classes are kept by union-find.
 export const equal$63$ = function (x: any, y: any): boolean {
-  if (x === y) {
-    return true;
-  } else if (number$63$(x) && number$63$(y)) {
-    return $61$(x, y);
-  } else if (pair$63$(x) && pair$63$(y)) {
-    return equal$63$(car(x), car(y)) && equal$63$(cdr(x), cdr(y));
-  } else if (symbol$63$(x) && symbol$63$(y)) {
-    return x.sym === y.sym;
-  } else if (vector$63$(x) && vector$63$(y)) {
-    if (vector$45$length(x) !== vector$45$length(y)) {
+  const parents = new Map<unknown, unknown>();
+  const find = (node: unknown): unknown => {
+    while (parents.has(node)) {
+      const parent = parents.get(node);
+      if (parents.has(parent)) parents.set(node, parents.get(parent));
+      node = parent;
+    }
+    return node;
+  };
+
+  // A stack of its own, as a list may be very long
+  const todo: [any, any][] = [[x, y]];
+  while (todo.length > 0) {
+    const [a, b] = todo.pop()!;
+    if (a === b) continue;
+    if (number$63$(a) && number$63$(b)) {
+      if (!$61$(a, b)) return false;
+    } else if (symbol$63$(a) && symbol$63$(b)) {
+      if (a.sym !== b.sym) return false;
+    } else if (
+      vector$63$(a) &&
+      vector$63$(b) &&
+      // A pair is an array too, but is not equal to a vector
+      pair$63$(a) === pair$63$(b) &&
+      a.length === b.length
+    ) {
+      const first = find(a);
+      const second = find(b);
+      if (first === second) continue;
+      parents.set(first, second);
+      for (let i = a.length - 1; i >= 0; i--) {
+        todo.push([a[i], b[i]]);
+      }
+    } else {
       return false;
     }
-    for (let i = 0; i < vector$45$length(x); i++) {
-      if (!equal$63$(x[i], y[i])) {
-        return false;
-      }
-    }
-    return true;
-  } else {
-    return false;
   }
+  return true;
 };
 
 // string operations
