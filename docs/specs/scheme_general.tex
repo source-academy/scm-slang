@@ -39,8 +39,11 @@ list it is always the special form: a procedure of that name cannot be applied
 by writing its name there.
 
 The booleans are \verb|#t| and \verb|#f|. Strings are written between double
-quotes and may run over several lines. A backslash has no special meaning, so a
-string cannot contain a double quote. Numbers are
+quotes and may run over several lines. In a string, \verb|\"| is a double quote,
+\verb|\\| a backslash, \verb|\n| a newline, \verb|\t| a tab, \verb|\r| a return,
+\verb|\a| an alarm, \verb/\|/ a vertical bar, \verb|\b| a backspace, and
+\verb|\x41;| the character with that hexadecimal code. A backslash at the end of a
+line joins it to the next, leaving out the spaces around the break. Numbers are
 integers (\verb|-42|), fractions (\verb|3/4|), decimals (\verb|1.5|,
 \verb|1e3|), complex numbers (\verb|1+2i|), \verb|+inf.0|, \verb|-inf.0| and
 \verb|+nan.0|. Integers and fractions are exact.

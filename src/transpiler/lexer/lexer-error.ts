@@ -24,6 +24,13 @@ export class UnexpectedCharacterError extends LexerError {
   }
 }
 
+export class UnknownEscapeError extends LexerError {
+  constructor(line: number, col: number, char: string) {
+    super(`Unknown escape \\${char} in a string (${line}:${col})`, line, col);
+    this.name = "UnknownEscapeError";
+  }
+}
+
 export class UnexpectedEOFError extends LexerError {
   constructor(line: number, col: number) {
     super(`Unexpected EOF (${line}:${col})`, line, col);

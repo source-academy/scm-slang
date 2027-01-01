@@ -31,6 +31,17 @@ export const keywords = new Map<string, TokenType>([
   ["syntax-rules", TokenType.SYNTAX_RULES],
 ]);
 
+const STRING_ESCAPES = new Map<string, string>([
+  ["a", "\x07"],
+  ["b", "\b"],
+  ["t", "\t"],
+  ["n", "\n"],
+  ["r", "\r"],
+  ['"', '"'],
+  ["\\", "\\"],
+  ["|", "|"],
+]);
+
 export class SchemeLexer implements Lexer {
   private readonly source: string;
   private readonly tokens: Token[];
@@ -259,12 +270,14 @@ export class SchemeLexer implements Lexer {
   }
 
   private stringToken(): void {
+    let value = "";
     while (this.peek() != '"' && !this.isAtEnd()) {
-      if (this.peek() === "\n") {
+      const c = this.advance();
+      if (c === "\n") {
         this.line++;
         this.col = 0;
       }
-      this.advance();
+      value += c === "\\" ? this.escape() : c;
     }
 
     if (this.isAtEnd()) {
@@ -274,9 +287,38 @@ export class SchemeLexer implements Lexer {
     // closing "
     this.advance();
 
-    // trim the surrounding quotes
-    const value = this.source.substring(this.start + 1, this.current - 1);
     this.addToken(TokenType.STRING, value);
+  }
+
+  // The escapes of R7RS, read after their backslash
+  private escape(): string {
+    const rest = this.source.slice(this.current);
+    // A backslash at the end of a line joins it to the next, without the space around the break
+    const join = /^[ \t]*\r?\n[ \t]*/.exec(rest);
+    if (join) {
+      this.current += join[0].length;
+      this.line++;
+      this.col = 0;
+      return "";
+    }
+    const hex = /^x([0-9a-fA-F]+);/.exec(rest);
+    if (hex) {
+      const code = parseInt(hex[1], 16);
+      if (code <= 0x10ffff) {
+        this.current += hex[0].length;
+        this.col += hex[0].length;
+        return String.fromCodePoint(code);
+      }
+    }
+    if (this.isAtEnd()) {
+      throw new LexerError.UnexpectedEOFError(this.line, this.col);
+    }
+    const c = this.advance();
+    const value = STRING_ESCAPES.get(c);
+    if (value === undefined) {
+      throw new LexerError.UnknownEscapeError(this.line, this.col, c);
+    }
+    return value;
   }
 
   private booleanToken(): void {
