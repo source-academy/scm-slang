@@ -70,7 +70,7 @@ saying so.
   and others) yield a request, `{ procedure, args }`, instead of calling. The
   ordinary driver calls it as now. The machine enters the procedure on the
   thread's control, below which a `resume` instruction continues the built-in.
-- `apply` and `eval` put the call or the expression on the thread's control.
+- `apply` puts the call on the thread's control.
 - Procedures composed with `compose` stay atomic.
 
 ## Scheduling
