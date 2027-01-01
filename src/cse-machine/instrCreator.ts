@@ -28,11 +28,13 @@ export function expandNode(control: Control, node: es.Node): boolean {
       control.push((node as es.ExpressionStatement).expression);
       return true;
 
+    // What it imports is defined before the program runs
     case "ImportDeclaration":
-      throw new Error("modules not supported in CSE machine yet");
+      control.push({ tag: "push", value: undefined } as Instruction);
+      return true;
 
     case "ExportNamedDeclaration": {
-      throw new Error("modules not supported in CSE machine yet");
+      throw new Error("export is not supported");
     }
 
     case "VariableDeclaration": {

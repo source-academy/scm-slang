@@ -963,6 +963,11 @@
   dependencies:
     "@sourceacademy/common-autocomplete" "^0.0.4"
 
+"@sourceacademy/runner-module-loader@^0.2.1":
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/@sourceacademy/runner-module-loader/-/runner-module-loader-0.2.1.tgz#9733ad8298e7a46d4c79211d8f81ef9d04a921ea"
+  integrity sha512-p57D/yXvgloh5ao1LQtC4oBnM7FAeEV4UQO2/hOou2botx14GaKq7T0dUWU1KF2RksCIEvnGVxwoddd+8N00Dw==
+
 "@tybys/wasm-util@^0.10.0":
   version "0.10.1"
   resolved "https://registry.yarnpkg.com/@tybys/wasm-util/-/wasm-util-0.10.1.tgz#ecddd3205cf1e2d5274649ff0eedd2991ed7f414"

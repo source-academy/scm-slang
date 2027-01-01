@@ -16,12 +16,16 @@ import {
 } from "@sourceacademy/conductor/common";
 // @ts-ignore - same reason
 import type { IRunnerPlugin } from "@sourceacademy/conductor/runner/types";
+import { ModuleLoaderRunnerPlugin } from "@sourceacademy/runner-module-loader";
 import type { Finished, Result } from "../types.js";
 import type { CseContext } from "../cse-machine/context.js";
 import { runInContext } from "../runner/schemeRunner.js";
 import { FULL_CHAPTER } from "../stdlib/chapters.js";
 import { toResult } from "../utils/scheme-format.js";
 import { registerAutoCompletePlugin } from "./autocomplete/index.js";
+import { Conversion } from "../modules/conversion.js";
+import { SchemeDataHandler } from "../modules/dataHandler.js";
+import type { Modules } from "../modules/importModules.js";
 
 interface IOptions {
   chapter: number;
@@ -41,9 +45,23 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+// A module plugin reaches the data through the evaluator it is given
+function withData(evaluator: object, handler: SchemeDataHandler): any {
+  return new Proxy(evaluator, {
+    get(target, property, receiver) {
+      if (property in handler) {
+        const value = Reflect.get(handler, property, handler);
+        return typeof value === "function" ? value.bind(handler) : value;
+      }
+      return Reflect.get(target, property, receiver);
+    },
+  });
+}
+
 export default class SchemeEvaluator extends BasicEvaluator {
   private context: CseContext | undefined;
   private options: IOptions;
+  private readonly modules: (flushOutput: () => void) => Modules;
   private static handlersRegistered = false;
 
   constructor(conductor: IRunnerPlugin, chapter: number = FULL_CHAPTER) {
@@ -51,6 +69,18 @@ export default class SchemeEvaluator extends BasicEvaluator {
     this.context = undefined;
     this.options = { ...defaultOptions, chapter };
     registerAutoCompletePlugin(conductor, chapter);
+
+    const handler = new SchemeDataHandler();
+    const loader = conductor.registerPlugin(
+      ModuleLoaderRunnerPlugin,
+      conductor,
+      withData(this, handler)
+    );
+    let conversion: Conversion | undefined;
+    this.modules = flushOutput => ({
+      load: name => loader.requestModule(name),
+      conversion: (conversion ??= new Conversion(handler, flushOutput)),
+    });
 
     if (!SchemeEvaluator.handlersRegistered && typeof self !== "undefined") {
       SchemeEvaluator.handlersRegistered = true;
@@ -68,6 +98,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
     try {
       const result = await runInContext(chunk, this.context, {
         ...this.options,
+        modules: this.modules,
         output: (text: string) => {
           this.conductor.sendOutput(text);
         },

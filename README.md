@@ -32,9 +32,12 @@ Documentation: <https://docs.sourceacademy.org>.
 
 ```scheme
 ;equivalent JavaScript to import:
-;import { stack, beside } from "runes";
-(import "runes" (stack beside))
+;import { heart, show } from "rune";
+(import "rune" (heart show))
+(show heart)
 ```
+
+Imported names are those of the module, such as `flip_vert`. Numbers from a module that are whole are exact. Symbols cannot be passed to a module, and `eval` cannot call a module function.
 
 ```scheme
 ;equivalent JavaScript to export:
