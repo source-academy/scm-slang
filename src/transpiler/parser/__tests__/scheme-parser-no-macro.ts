@@ -663,6 +663,7 @@ test("ignores block comments", () => {
 test("able to parse a program with all features", () => {
   expect(() =>
     parse(`
+(import "rune" (square stack beside_n))
 #|
 
 a test of the parser
@@ -671,7 +672,6 @@ a test of the parser
 
 #; (this-should-be-ignored) (but-this-should-not)
 
-(import "rune" (square stack beside_n))
 
 (export (define 你好世界 1))
 

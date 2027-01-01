@@ -46,7 +46,8 @@ function wrapInBegin(expressions: Expression[]): Expression {
 export function schemeParse(
   source: string,
   chapter: number = Infinity,
-  encode?: boolean
+  encode?: boolean,
+  importsAnywhere?: boolean
 ): Program {
   // Instantiate the lexer
   const lexer = new SchemeLexer(source);
@@ -55,7 +56,7 @@ export function schemeParse(
   const tokens = lexer.scanTokens();
 
   // Instantiate the parser
-  const parser = new SchemeParser(source, tokens, chapter);
+  const parser = new SchemeParser(source, tokens, chapter, importsAnywhere);
 
   // The Scheme AST is represented as an
   // array of expressions, which is all top-level expressions
