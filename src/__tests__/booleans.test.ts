@@ -16,6 +16,9 @@ test.each([
   ["'(#true)", "(#t)"],
   ["(list #t;c\n #f)", "(#t #f)"],
   ["[list #true]", "(#t)"],
+  ['(list #t"ok" #false"no")', '(#t "ok" #f "no")'],
+  ["(list #t'a #f`b)", "(#t a #f b)"],
+  ["`(,#t,#false)", "(#t #f)"],
 ])("%s", async (code, expected) => {
   expect(await run(code)).toBe(expected);
 });

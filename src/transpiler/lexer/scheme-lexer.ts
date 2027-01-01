@@ -42,7 +42,6 @@ const STRING_ESCAPES = new Map<string, string>([
   ["|", "|"],
 ]);
 
-// What follows the # of a boolean
 const BOOLEANS = new Map([
   ["t", true],
   ["true", true],
@@ -330,7 +329,13 @@ export class SchemeLexer implements Lexer {
   }
 
   private booleanToken(): void {
-    while (this.isValidIdentifier(this.peek())) this.advance();
+    // A string or a quotation may follow without a space, though a name may hold their marks
+    while (
+      this.isValidIdentifier(this.peek()) &&
+      !"\"'`,".includes(this.peek())
+    ) {
+      this.advance();
+    }
     const word = this.source.substring(this.start + 1, this.current);
     const value = BOOLEANS.get(word);
     if (value === undefined) {
