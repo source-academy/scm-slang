@@ -42,6 +42,14 @@ const STRING_ESCAPES = new Map<string, string>([
   ["|", "|"],
 ]);
 
+// What follows the # of a boolean
+const BOOLEANS = new Map([
+  ["t", true],
+  ["true", true],
+  ["f", false],
+  ["false", false],
+]);
+
 export class SchemeLexer implements Lexer {
   private readonly source: string;
   private readonly tokens: Token[];
@@ -139,7 +147,7 @@ export class SchemeLexer implements Lexer {
         break;
       case "#":
         // by itself, it is an error
-        if (this.match("t") || this.match("f")) {
+        if (this.peek() === "t" || this.peek() === "f") {
           this.booleanToken();
         } else if (this.match("|")) {
           // a multiline comment
@@ -322,7 +330,13 @@ export class SchemeLexer implements Lexer {
   }
 
   private booleanToken(): void {
-    this.addToken(TokenType.BOOLEAN, this.peekPrev() === "t" ? true : false);
+    while (this.isValidIdentifier(this.peek())) this.advance();
+    const word = this.source.substring(this.start + 1, this.current);
+    const value = BOOLEANS.get(word);
+    if (value === undefined) {
+      throw new LexerError.UnknownHashError(this.line, this.col, word);
+    }
+    this.addToken(TokenType.BOOLEAN, value);
   }
 
   private match(expected: string): boolean {

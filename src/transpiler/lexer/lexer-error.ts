@@ -24,6 +24,13 @@ export class UnexpectedCharacterError extends LexerError {
   }
 }
 
+export class UnknownHashError extends LexerError {
+  constructor(line: number, col: number, word: string) {
+    super(`Unknown syntax #${word} (${line}:${col})`, line, col);
+    this.name = "UnknownHashError";
+  }
+}
+
 export class UnknownEscapeError extends LexerError {
   constructor(line: number, col: number, char: string) {
     super(`Unknown escape \\${char} in a string (${line}:${col})`, line, col);
