@@ -23,7 +23,7 @@ describe("numbers", () => {
     ["(integer? 6.)", "#t"],
     ["(integer? 6.5)", "#f"],
     ["(even? 6.)", "#t"],
-    ["(list (quotient 7. 2) (remainder 6. 4) (modulo -7 2.))", "(3 2 1)"],
+    ["(list (quotient 7. 2) (remainder 6. 4) (modulo -7 2.))", "(3. 2. 1.)"],
     ["(exact? (remainder 6. 4))", "#f"],
     ["(exact? (remainder 6 4))", "#t"],
   ])("%s", async (code, expected) => {

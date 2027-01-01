@@ -54,7 +54,8 @@ between double quotes and with escapes, so that it reads as it can be typed.
 Numbers are
 integers (\verb|-42|), fractions (\verb|3/4|), decimals (\verb|1.5|,
 \verb|1e3|), complex numbers (\verb|1+2i|), \verb|+inf.0|, \verb|-inf.0| and
-\verb|+nan.0|. Integers and fractions are exact.
+\verb|+nan.0|. Integers and fractions are exact. An inexact whole number is written
+with a point, as in \verb|3.|, so that it is not read as exact.
 
 Dividing an exact number by an exact zero is an error. Any other division by zero
 gives \verb|+inf.0|, \verb|-inf.0| or \verb|+nan.0|.

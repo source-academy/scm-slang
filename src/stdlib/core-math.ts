@@ -638,10 +638,11 @@ export class SchemeReal {
       return SchemeReal.NEG_INFINITY;
     } else if (isNaN(value)) {
       return SchemeReal.NAN;
+    } else if (Object.is(value, -0)) {
+      // === does not tell the two zeros apart
+      return SchemeReal.INEXACT_NEG_ZERO;
     } else if (value === 0) {
       return SchemeReal.INEXACT_ZERO;
-    } else if (value === -0) {
-      return SchemeReal.INEXACT_NEG_ZERO;
     }
     return new SchemeReal(value);
   }
@@ -704,7 +705,9 @@ export class SchemeReal {
     if (this === SchemeReal.NAN) {
       return "+nan.0";
     }
-    return this.value.toString();
+    const text = Object.is(this.value, -0) ? "-0" : this.value.toString();
+    // Without a point or an exponent it would be read back as exact
+    return /[.e]/.test(text) ? text : `${text}.`;
   }
 }
 
