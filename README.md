@@ -10,13 +10,13 @@ Documentation: <https://docs.sourceacademy.org>.
 
 ## How does it work?
 
-`scm-slang` parses a subset of Scheme (SICP Chapters 1–3, with Chapter 3 as the full language used in Source Academy) and generates an `estree`-compatible AST. This way, `scm-slang` allows code written in SCM Source Languages to use modules written for JS Source Languages.
+`scm-slang` parses a subset of Scheme (one sublanguage for each of SICP chapters 1–4, and Full Scheme) and generates an `estree`-compatible AST. This way, `scm-slang` allows code written in SCM Source Languages to use modules written for JS Source Languages.
 
 ## Comparison with Revised⁵ Report on the Algorithmic Language Scheme
 
 `scm-slang` is broadly aligned with the [R5RS language specification](https://schemers.org/Documents/Standards/R5RS/) of Scheme. However, there are several key deviations that differentiate `scm-slang` from a complete implementation of R5RS Scheme:
 
-- Continuations: The parser itself does not support continuations, but in conjunction with the Source Academy Explicit Control Evaluator, continuations are supported within the Source Academy ecosystem.
+- Continuations: Not supported.
 
 - Macros: Not implemented.
 
@@ -26,21 +26,18 @@ Documentation: <https://docs.sourceacademy.org>.
 
 - Named let is not supported.
 
-- Import/Export: `scm-slang` follows a specialised import/export system that deviates from any standard Scheme implementation. It follows more closely to JavaScript syntax so as to maintain compatibility with current Source Academy modules.
+- Output: `display` has no value.
 
-- Output: `display` returns its argument (for debugging convenience) instead of an unspecified value.
+- Modules: `(import "module" (name ...))` imports from a [Source Academy module](https://source-academy.github.io/modules/documentation/index.html). It deviates from standard Scheme, to stay close to JavaScript. `export` is not supported.
 
 ```scheme
 ;equivalent JavaScript to import:
-;import { stack, beside } from "runes";
-(import "runes" (stack beside))
+;import { heart, show } from "rune";
+(import "rune" (heart show))
+(show heart)
 ```
 
-```scheme
-;equivalent JavaScript to export:
-;export let foo = "bar";
-(export (define foo "bar"))
-```
+Imported names are those of the module, such as `flip_vert`. Numbers from a module that are whole are exact. Symbols cannot be passed to a module, and `eval` cannot call a module function.
 
 # Requirements
 

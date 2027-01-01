@@ -9,6 +9,8 @@ export interface Environment {
   parent: Environment | null;
   /** Sends what display has written of an unfinished line; set on the global environment. */
   flush?: () => void;
+  /** What read does; set on the global environment by a host that has input. */
+  nextDatum?: () => Promise<unknown>;
 }
 
 export function createEnvironment(parent: Environment | null): Environment {
@@ -69,6 +71,13 @@ export function createGlobalEnvironment(
   env.values.set("newline", () => {
     output?.(line);
     line = "";
+  });
+
+  env.values.set("read", () => {
+    if (!env.nextDatum) {
+      throw new Error("read: this program has no input to read from");
+    }
+    return env.nextDatum();
   });
 
   env.values.set("display", (value: any) => {

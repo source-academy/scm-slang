@@ -1,5 +1,6 @@
 import * as es from "estree";
 import { truthy } from "../stdlib/base";
+import { isPromise } from "../stdlib/procedure";
 import type { CseContext } from "./context";
 import {
   createEnvironment,
@@ -102,7 +103,11 @@ function makeClosure(
   return closure;
 }
 
-function executeInstruction(context: CseContext, instr: Instruction): void {
+// Returns the promise of a call that has to be waited for
+function executeInstruction(
+  context: CseContext,
+  instr: Instruction
+): Promise<any> | void {
   switch (instr.tag) {
     case "apply": {
       const args: any[] = [];
@@ -130,7 +135,11 @@ function executeInstruction(context: CseContext, instr: Instruction): void {
       if (isClosure(callee)) {
         enter(context, callee, finalArgs);
       } else {
-        context.stash.push(applyFunction(callee, finalArgs));
+        const result = applyFunction(callee, finalArgs);
+        if (isPromise(result)) {
+          return result;
+        }
+        context.stash.push(result);
       }
       return;
     }
@@ -258,13 +267,24 @@ function dispatchNode(context: CseContext, node: es.Node): void {
   }
 }
 
+// Runs the next item of the control, which must not be empty. A promise is the result of a
+// call that has to be waited for: push its value on the stash before the next step.
+export function step(context: CseContext): Promise<any> | void {
+  const item = context.control.pop() as ControlItem;
+  if (isInstruction(item)) {
+    return executeInstruction(context, item);
+  }
+  dispatchNode(context, item as es.Node);
+}
+
 function runContext(context: CseContext): any {
   while (context.control.length > 0) {
-    const item = context.control.pop() as ControlItem;
-    if (isInstruction(item)) {
-      executeInstruction(context, item);
-    } else {
-      dispatchNode(context, item as es.Node);
+    const pending = step(context);
+    if (pending) {
+      return pending.then(value => {
+        context.stash.push(value);
+        return runContext(context);
+      });
     }
   }
 
@@ -275,13 +295,23 @@ export function runWithContext(program: es.Program, context: CseContext): any {
   context.control = [program];
   context.stash = [];
   const { env } = context;
-  try {
-    return runContext(context);
-  } finally {
-    // An error inside a procedure leaves the machine in that procedure's scope
+  // An error inside a procedure leaves the machine in that procedure's scope
+  const finish = () => {
     context.env = env;
     env.flush?.();
+  };
+  let value: any;
+  try {
+    value = runContext(context);
+  } catch (error) {
+    finish();
+    throw error;
   }
+  if (isPromise(value)) {
+    return value.finally(finish);
+  }
+  finish();
+  return value;
 }
 
 export function evaluate(
