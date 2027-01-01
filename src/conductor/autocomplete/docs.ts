@@ -206,14 +206,18 @@ export type Documentation = {
   isProcedure: boolean;
 };
 
-const entries: [string, Documentation][] = TABLE.trim()
-  .split("\n")
-  .map(line => {
-    const [usage, description] = line.split(" | ");
-    const isProcedure = usage.startsWith("(");
-    const name = isProcedure ? usage.slice(1).split(/[\s)]/)[0] : usage;
-    return [name, { usage, description, isProcedure }];
-  });
+const parse = (table: string): [string, Documentation][] =>
+  table
+    .trim()
+    .split("\n")
+    .map(line => {
+      const [usage, description] = line.split(" | ");
+      const isProcedure = usage.startsWith("(");
+      const name = isProcedure ? usage.slice(1).split(/[\s)]/)[0] : usage;
+      return [name, { usage, description, isProcedure }];
+    });
+
+const entries = parse(TABLE);
 
 // caar to cddddr
 const paths = (length: number): string[] =>
@@ -235,6 +239,23 @@ for (const path of [2, 3, 4].flatMap(paths)) {
 export const documentation: ReadonlyMap<string, Documentation> = new Map(
   entries
 );
+
+// What the concurrent evaluator adds
+const CONCURRENCY = `
+(parallel-execute thunk ...) | Runs each thunk in a thread of its own, and returns when all have finished.
+(without-interrupts thunk) | Calls thunk without letting another thread run.
+(test-and-set! cell) | #t if the car of cell is true; else sets it to true and gives #f, in one step.
+(yield-current-thread) | Ends the turn of this thread.
+(schedule-seed) | The seed of the schedule of this run.
+(set-schedule-seed! n) | Repeats the schedule of seed n.
+`;
+
+export const documentationOf = (
+  concurrent: boolean
+): ReadonlyMap<string, Documentation> =>
+  concurrent
+    ? new Map([...documentation, ...parse(CONCURRENCY)])
+    : documentation;
 
 const escapeHTML = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

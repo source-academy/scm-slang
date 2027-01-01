@@ -28,6 +28,7 @@ import { createModules, type Modules } from "../modules/importModules.js";
 
 interface IOptions {
   chapter: number;
+  concurrent: boolean;
   isPrelude: boolean;
   envSteps: number;
   stepLimit: number;
@@ -35,6 +36,7 @@ interface IOptions {
 
 const defaultOptions: IOptions = {
   chapter: FULL_CHAPTER,
+  concurrent: false,
   isPrelude: false,
   envSteps: 100000,
   stepLimit: 100000,
@@ -63,11 +65,15 @@ export default class SchemeEvaluator extends BasicEvaluator {
   private readonly modules: (flushOutput: () => void) => Modules;
   private static handlersRegistered = false;
 
-  constructor(conductor: IRunnerPlugin, chapter: number = FULL_CHAPTER) {
+  constructor(
+    conductor: IRunnerPlugin,
+    chapter: number = FULL_CHAPTER,
+    concurrent = false
+  ) {
     super(conductor);
     this.context = undefined;
-    this.options = { ...defaultOptions, chapter };
-    registerAutoCompletePlugin(conductor, chapter);
+    this.options = { ...defaultOptions, chapter, concurrent };
+    registerAutoCompletePlugin(conductor, chapter, concurrent);
 
     const handler = new SchemeDataHandler();
     const loader = conductor.registerPlugin(

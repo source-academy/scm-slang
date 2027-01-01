@@ -7,10 +7,13 @@ const { initialise } = runner as any;
 declare const SCHEME_CHAPTER: number | undefined;
 const chapter =
   typeof SCHEME_CHAPTER === "number" ? SCHEME_CHAPTER : FULL_CHAPTER;
+// Set by the build of the concurrent bundle
+declare const SCHEME_CONCURRENT: boolean | undefined;
+const concurrent = typeof SCHEME_CONCURRENT === "boolean" && SCHEME_CONCURRENT;
 
 class ChapterEvaluator extends SchemeEvaluator {
   constructor(conductor: any) {
-    super(conductor, chapter);
+    super(conductor, chapter, concurrent);
   }
 }
 

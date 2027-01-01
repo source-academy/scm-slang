@@ -7,6 +7,7 @@
 
 import { schemeParse } from "../transpiler";
 import { runCSEMachine } from "../cse-machine/runCSEMachine";
+import { defineConcurrency, Scheduler } from "../cse-machine/scheduler";
 import {
   createGlobalEnvironment,
   type Environment,
@@ -23,6 +24,8 @@ export interface IOptions {
   envSteps: number;
   stepLimit: number;
   chapter: number;
+  /** Adds threads to the language: see docs/concurrency.md. */
+  concurrent?: boolean;
   output?: (text: string) => void;
   /** Resolves to the text of the next datum for read. */
   input?: () => Promise<string>;
@@ -55,6 +58,10 @@ export async function runInContext(
     env: createGlobalEnvironment(options.output, chapter),
   };
   const env = machine.env;
+  if (!context && options.concurrent) {
+    machine.scheduler = new Scheduler();
+    defineConcurrency(env, machine.scheduler);
+  }
   if (options.input) {
     env.nextDatum = datumReader(env, options.input);
   }
