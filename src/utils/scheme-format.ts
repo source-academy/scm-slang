@@ -19,10 +19,8 @@ function isPair(value: any): boolean {
 const isContainer = (value: unknown): value is unknown[] =>
   Array.isArray(value);
 
-/**
- * The pairs and vectors that a cycle goes back to. Labelling these is enough: every cycle has one,
- * and it is written out only once. The walk keeps its own stack, as a list may be very long.
- */
+// The pairs and vectors that a cycle goes back to. Labelling these is enough: every cycle has one,
+// and it is written out only once. The walk keeps its own stack, as a list may be very long.
 function cycleHeads(root: unknown): Set<unknown> {
   const heads = new Set<unknown>();
   if (!isContainer(root)) return heads;
