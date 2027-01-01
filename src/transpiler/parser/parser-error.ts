@@ -67,6 +67,20 @@ export class UnexpectedFormError extends ParserError {
   }
 }
 
+export class MisplacedImportError extends ParserError {
+  constructor(source: string, pos: Position, rule: string) {
+    super(
+      extractLine(source, pos) +
+        "\n" +
+        showPoint(pos) +
+        "\n" +
+        `An import ${rule}`,
+      pos
+    );
+    this.name = "MisplacedImportError";
+  }
+}
+
 export class ExpectedFormError extends ParserError {
   form: Datum;
   expected: string;

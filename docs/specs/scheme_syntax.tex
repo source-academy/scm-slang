@@ -71,7 +71,15 @@ exports them, underscores included:
 (import "rune" (show heart flip_vert))
 (show (flip_vert heart))
 \end{lstlisting}
-Write imports at the top level of a program, not inside a procedure. The module
+An import is a form of the top level of a program: it cannot stand inside another
+form, such as a procedure or \verb|begin|.
+\ifnum\schemechapter<5
+All imports of a program come before its other forms.
+\else
+It may follow other forms. The names that it defines are available from the start
+of the program, wherever it stands.
+\fi
+The module
 documentation is written for JavaScript, and its functions are called here as any
 procedure is: what it writes as \verb|show(heart)| is \verb|(show heart)|.
 

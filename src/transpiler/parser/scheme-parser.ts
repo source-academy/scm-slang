@@ -42,6 +42,8 @@ export class SchemeParser implements Parser {
   private quoteMode: QuoteMode = QuoteMode.NONE;
   // How many quasiquotations an unquote has to leave before it evaluates anything
   private quasiDepth = 0;
+  // The form at the top level that is being parsed, the only one that can be an import
+  private topLevelForm: Datum | undefined;
 
   // Data may hold the empty list as a value, which source code may not write
   private emptyListIsValue = false;
@@ -1845,6 +1847,12 @@ export class SchemeParser implements Parser {
    */
   private parseImport(group: Group): Atomic.Import {
     // Form: (import "<source>" (<identifier>*))
+    if (group !== this.topLevelForm) {
+      throw this.misplacedImport(
+        group,
+        "must be at the top level of a program"
+      );
+    }
     // ensure that the group has 3 elements
     if (group.length() !== 3) {
       throw new ParserError.ExpectedFormError(
@@ -1927,6 +1935,14 @@ export class SchemeParser implements Parser {
    * @param group
    * @returns
    */
+  private misplacedImport(group: Group, rule: string): Error {
+    return new ParserError.MisplacedImportError(
+      this.source,
+      group.firstToken().pos,
+      rule
+    );
+  }
+
   private parseExport(group: Group): Atomic.Export {
     // Form: (export (<definition>))
     // ensure that the group has 2 elements
@@ -2004,6 +2020,9 @@ export class SchemeParser implements Parser {
     }
     // collect all top-level elements
     const topElements: Expression[] = [];
+    // Full Scheme accepts an import after other forms, as Full Python does
+    const importsAnywhere = this.chapter >= MACRO_CHAPTER;
+    let seenOtherForm = false;
     while (!this.isAtEnd()) {
       if (this.peek().type === TokenType.EOF) {
         break;
@@ -2012,7 +2031,17 @@ export class SchemeParser implements Parser {
       if (!currentElement) {
         continue;
       }
+      this.topLevelForm = currentElement;
       const convertedElement = this.parseExpression(currentElement);
+      this.topLevelForm = undefined;
+      if (!(convertedElement instanceof Atomic.Import)) {
+        seenOtherForm = true;
+      } else if (seenOtherForm && !importsAnywhere) {
+        throw this.misplacedImport(
+          currentElement as Group,
+          "must come before the other forms"
+        );
+      }
       topElements.push(convertedElement);
     }
     // if we are in the macro chapter,
@@ -2024,8 +2053,7 @@ export class SchemeParser implements Parser {
       // we do need to remove the imports from the top level elements,
       // and append them here.
 
-      // assumption - all imports are top level forms. We will hoist all imports to the top.
-      // TODO(#269): Figure out how to assert imports as top level forms.
+      // Imports are forms of the top level, so all of them are among these
       const importElements: Expression[] = topElements.filter(
         e => e instanceof Atomic.Import
       );
