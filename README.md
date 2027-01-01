@@ -50,6 +50,7 @@ The specifications of the Scheme languages are built from `docs/specs`:
 - [Scheme §1](https://source-academy.github.io/scm-slang/scheme_1.pdf)
 - [Scheme §2](https://source-academy.github.io/scm-slang/scheme_2.pdf)
 - [Scheme §3](https://source-academy.github.io/scm-slang/scheme_3.pdf)
+- [Scheme §3 Concurrent](https://source-academy.github.io/scm-slang/scheme_3_concurrent.pdf), Scheme §3 with threads
 - [Scheme §4](https://source-academy.github.io/scm-slang/scheme_4.pdf)
 - [Scheme](https://source-academy.github.io/scm-slang/scheme_full.pdf)
 

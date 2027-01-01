@@ -1,0 +1,56 @@
+\section{Concurrency}
+
+A program can run procedures in \emph{threads}, which take turns, as in section
+3.4 of the book. Each turn is a random number of steps of the evaluator, from 1
+to 20. A thread can be paused between any two steps: in
+\verb|(set! x (* x x))|, another thread may change \verb|x| after it is read and
+before the new value is assigned. All threads see the same variables and pairs.
+
+\subsection*{Procedures}
+\begin{itemize}
+\item \verb|(parallel-execute thunk ...)| calls each of the procedures, which
+  take no arguments, in a thread of its own, and returns when all the threads
+  have finished. Unlike in the book, the program therefore goes on only then. A
+  thread may call \verb|parallel-execute| itself.
+\item \verb|(without-interrupts thunk)| calls \verb|thunk| and gives its value.
+  No other thread runs in the meantime.
+\item \verb|(test-and-set! cell)| gives \verb|#t| if the \verb|car| of the pair
+  \verb|cell| is true. Otherwise it sets it to \verb|true| and gives \verb|#f|.
+  No thread runs between the test and the change. A program that defines
+  \verb|test-and-set!| itself gets its own definition, which the other threads
+  can interrupt.
+\item \verb|(yield-current-thread)| ends the turn of the thread. Inside
+  \verb|without-interrupts| it does nothing.
+\item \verb|(schedule-seed)| gives the number that the turns of this run are
+  drawn from.
+\item \verb|(set-schedule-seed! n)| draws the turns from the integer \verb|n|
+  instead. A program that calls it before it starts any threads takes the same
+  turns every time, and so gives the same result.
+\end{itemize}
+
+Each run takes turns of its own, so a program can give another result when it is
+run again:
+
+\begin{lstlisting}
+(define x 10)
+(parallel-execute (lambda () (set! x (* x x)))
+                  (lambda () (set! x (+ x 1))))
+x
+\end{lstlisting}
+
+The value is \verb|101|, \verb|121|, \verb|11|, \verb|110| or \verb|100|.
+
+Serializers and mutexes are not built in. The book defines them with
+\verb|test-and-set!|.
+
+\subsection*{Errors and limits}
+\begin{itemize}
+\item An error in one thread ends the whole run.
+\item While there are threads, the run stops after 10 million steps with an error
+  that says that a deadlock is possible.
+\item \verb|parallel-execute| cannot be called inside
+  \verb|without-interrupts|, inside a procedure made by \verb|compose|, or
+  inside a procedure that a module calls.
+\item A procedure made by \verb|compose| is not interrupted, and neither is a
+  call of a module.
+\end{itemize}
