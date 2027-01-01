@@ -537,12 +537,15 @@ export const cddddr: Function = compose(cdr, cadddr);
 
 // list operations (SRFI-1)
 
-export const list: Function = (...args: any[]) => {
-  if (args.length === 0) {
-    return null;
+// A loop over an array: a long list must neither use up the stack nor be passed as arguments
+const listOf = (values: any[]): any => {
+  let result: any = null;
+  for (let i = values.length - 1; i >= 0; i--) {
+    result = cons(values[i], result);
   }
-  return cons(args[0], list(...args.slice(1)));
+  return result;
 };
+export const list: Function = (...args: any[]) => listOf(args);
 export const null$63$: Function = (xs: core.List) => xs === null;
 export const list$42$: Function = (curr: any, ...rest: any[]) =>
   rest.length === 0 ? curr : cons(curr, list$42$(...rest));
@@ -563,7 +566,7 @@ export const list$45$tabulate: Function = procedural(function* (
     values.push(yield f(n));
     n = atomic_subtract(n, make_number(1));
   }
-  return list(...values);
+  return listOf(values);
 });
 
 export const list$45$tail: Function = (xs: core.List, k: core.SchemeNumber) =>
@@ -670,7 +673,7 @@ export const filter: Function = procedural(function* (
     }
     xs = cdr(xs);
   }
-  return list(...kept);
+  return listOf(kept);
 });
 
 export const any: Function = procedural(function* (
@@ -705,7 +708,7 @@ export const map: Function = procedural(function* (
   for (const row of rows([xs, ...rest])) {
     values.push(yield f(...row));
   }
-  return list(...values);
+  return listOf(values);
 });
 
 export const fold: Function = procedural(function* (
