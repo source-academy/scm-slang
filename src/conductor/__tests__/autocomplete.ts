@@ -52,7 +52,6 @@ afterEach(() => jest.useRealTimers());
 const INTERNAL = [
   "$make-splice",
   "$resolve-splice",
-  "$rest-to-list",
   "$splice-vector",
   "_Symbol",
   "make_number",

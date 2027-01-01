@@ -13,6 +13,11 @@ test.each([
   ["(define (f . r) (set! r (cons 0 r)) r) (f 1)", "(0 1)"],
   ["(define (vector->list v) 'mine) (define (f . r) r) (f 1 2)", "(1 2)"],
   ["(define (f vector->list . r) r) (f 0 1 2)", "(1 2)"],
+  ["((lambda ($rest-to-list . r) r) 0 1 2)", "(1 2)"],
+  ["(define (f . r) (define x 1) (cons x r)) (f 2)", "(1 2)"],
+  ["(define (f . r) r) (apply f (list 1 2))", "(1 2)"],
+  ["(map (lambda r r) (list 1 2))", "((1) (2))"],
+  ["(define (f . r) r) ((compose car f) 1 2)", "1"],
 ])("%s", async (code, expected) => {
   expect(await run(code)).toBe(expected);
 });

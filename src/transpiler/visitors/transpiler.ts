@@ -129,63 +129,10 @@ export class Transpiler implements Visitor {
         fnBody.callee.body
       : fnBody;
 
-    if (!node.rest) {
-      return [
-        estreeBuilder.makeArrowFunctionExpression(
-          parameters,
-          finalBody,
-          node.location
-        ),
-      ];
+    if (node.rest) {
+      const [restParameter] = node.rest.accept(this);
+      parameters.push(wrapInRest(restParameter));
     }
-
-    // there is a rest parameter to deal with
-
-    const [restParameter] = node.rest.accept(this);
-    // wrap it in a restElement
-    const restElement = wrapInRest(restParameter);
-    parameters.push(restElement);
-
-    // place an implicit vector-to-list conversion around the rest parameter
-    // this is to ensure that the rest parameter is always a list
-    // under a name that no program binds
-    const vectorToList = estreeBuilder.makeIdentifier(
-      "$rest-to-list",
-      node.location
-    );
-
-    // we make a call to it with the rest parameter as the argument
-    const restParameterConversion = estreeBuilder.makeCallExpression(
-      vectorToList,
-      [restParameter],
-      node.location
-    );
-
-    // then we reassign the rest parameter to the result of the call
-    const restParameterAssignment = estreeBuilder.makeAssignmentExpression(
-      restParameter,
-      restParameterConversion,
-      node.location
-    );
-
-    // then we inject it into the final body
-    if (finalBody.type === "BlockStatement") {
-      finalBody.body.unshift(wrapInStatement(restParameterAssignment));
-      return [
-        estreeBuilder.makeArrowFunctionExpression(
-          parameters,
-          finalBody,
-          node.location
-        ),
-      ];
-    }
-
-    // otherwise, we need to wrap the final body in a block statement
-    // and then inject the vectorToList call
-    finalBody = estreeBuilder.makeBlockStatement([
-      wrapInStatement(restParameterAssignment),
-      wrapInReturn(finalBody),
-    ]);
 
     return [
       estreeBuilder.makeArrowFunctionExpression(

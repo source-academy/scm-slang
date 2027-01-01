@@ -824,9 +824,6 @@ export const $36$resolve$45$splice: Function = (
 export const $36$splice$45$vector: Function = (xs: core.List) =>
   list$45$$62$vector($36$resolve$45$splice(xs));
 
-export const $36$rest$45$to$45$list: Function = (xs: any[]) =>
-  vector$45$$62$list(xs);
-
 // vectors (SRFI-133)
 
 export const make$45$vector: Function = (
