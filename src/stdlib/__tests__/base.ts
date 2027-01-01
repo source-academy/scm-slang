@@ -5,6 +5,19 @@ function makeInteger(n: number): SchemeInteger {
   return SchemeInteger.build(n);
 }
 
+test("equality and number predicates accept the empty list", () => {
+  const empty = base.list();
+  const one = makeInteger(1);
+
+  expect(base.eq$63$(empty, null)).toBe(true);
+  expect(base.eqv$63$(empty, empty)).toBe(true);
+  expect(base.eq$63$(empty, one)).toBe(false);
+  expect(base.eq$63$(one, empty)).toBe(false);
+  expect(base.equal$63$(empty, one)).toBe(false);
+  expect(base.number$63$(empty)).toBe(false);
+  expect(base.number$63$(one)).toBe(true);
+});
+
 test("modulo works with positive numbers", () => {
   expect(base.modulo(makeInteger(5), makeInteger(3))).toEqual(makeInteger(2));
   expect(base.modulo(makeInteger(5), makeInteger(5))).toEqual(makeInteger(0));
