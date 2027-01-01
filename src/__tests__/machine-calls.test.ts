@@ -60,3 +60,16 @@ test("apply in tail position is a tail call", async () => {
     (loop 600000)`;
   expect(await run(code)).toBe("0");
 }, 60000);
+
+test.each([
+  ["(list= = (list 1 2) (list 1 2))", "#t"],
+  ["(list= = (list 1 2) (list 1 3))", "#f"],
+  ["(list= = (list 1) (list 1 2))", "#f"],
+  ["(list= = (list 1 2) (list 1))", "#f"],
+  ["(list= = (list 1) (list 1) (list 2))", "#f"],
+  ["(list= = (list) (list))", "#t"],
+  ["(list= = (list 1))", "#t"],
+  ["(list= =)", "#t"],
+])("%s", async (code, expected) => {
+  expect(await run(code)).toBe(expected);
+});
