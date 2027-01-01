@@ -1,6 +1,6 @@
 import * as es from "estree";
-import { truthy } from "../stdlib/base";
-import { isPromise } from "../stdlib/procedure";
+import { apply, truthy } from "../stdlib/base";
+import { isProcedural, isPromise, type Steps } from "../stdlib/procedure";
 import type { CseContext } from "./context";
 import {
   createEnvironment,
@@ -128,6 +128,49 @@ function makeClosure(
   return closure;
 }
 
+// Calls on the machine's own control whatever can run there: a closure, eval, apply, and a
+// built-in that calls procedures. Returns the promise of a call that has to be waited for.
+function call(
+  context: CseContext,
+  callee: any,
+  args: any[]
+): Promise<any> | void {
+  if (isClosure(callee)) {
+    enter(context, extendEnv(callee, args), callee.body);
+  } else if (isEval(callee)) {
+    const [expression, env = callee.globalEnv] = args;
+    enter(context, env, datumToProgram(expression));
+  } else if (callee === apply) {
+    const [procedure, ...rest] = args;
+    return call(context, procedure, apply.spread(rest));
+  } else if (isProcedural(callee)) {
+    return resume(context, callee.steps(...args));
+  } else {
+    return deliver(context, applyFunction(callee, args));
+  }
+}
+
+function deliver(context: CseContext, result: any): Promise<any> | void {
+  if (isPromise(result)) {
+    return result;
+  }
+  context.stash.push(result);
+}
+
+// Runs a built-in up to the next call that it asks for, and comes back to it with the result
+function resume(
+  context: CseContext,
+  steps: Steps,
+  value?: any
+): Promise<any> | void {
+  const next = steps.next(value);
+  if (next.done) {
+    return deliver(context, next.value);
+  }
+  context.control.push({ tag: "resume", steps });
+  return call(context, next.value.procedure, next.value.args);
+}
+
 // Returns the promise of a call that has to be waited for
 function executeInstruction(
   context: CseContext,
@@ -157,19 +200,7 @@ function executeInstruction(
         finalArgs = [...spreadAdjusted[0]];
       }
 
-      if (isClosure(callee)) {
-        enter(context, extendEnv(callee, finalArgs), callee.body);
-      } else if (isEval(callee)) {
-        const [expression, env = callee.globalEnv] = finalArgs;
-        enter(context, env, datumToProgram(expression));
-      } else {
-        const result = applyFunction(callee, finalArgs);
-        if (isPromise(result)) {
-          return result;
-        }
-        context.stash.push(result);
-      }
-      return;
+      return call(context, callee, finalArgs);
     }
 
     case "and": {
@@ -266,6 +297,9 @@ function executeInstruction(
     case "restore":
       context.env = instr.env;
       return;
+
+    case "resume":
+      return resume(context, instr.steps, context.stash.pop());
   }
 }
 
