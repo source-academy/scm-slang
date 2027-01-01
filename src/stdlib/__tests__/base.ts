@@ -126,3 +126,20 @@ test("fold works as expected", () => {
     )
   ).toEqual(makeInteger(3));
 });
+
+test("modulo of a multiple of a negative divisor is zero", () => {
+  expect(base.modulo(makeInteger(6), makeInteger(-3))).toEqual(makeInteger(0));
+});
+
+test("division takes no longer for a large quotient", () => {
+  const large = SchemeInteger.build(10n ** 30n);
+  expect(base.quotient(large, SchemeInteger.build(3))).toEqual(
+    SchemeInteger.build(10n ** 30n / 3n)
+  );
+  expect(base.remainder(large, SchemeInteger.build(7))).toEqual(
+    SchemeInteger.build(10n ** 30n % 7n)
+  );
+  expect(base.modulo(large, SchemeInteger.build(-7))).toEqual(
+    SchemeInteger.build((10n ** 30n % 7n) - 7n)
+  );
+});
