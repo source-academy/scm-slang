@@ -545,6 +545,11 @@ test("parses let expressions", () => {
   ).toEqual(true);
 });
 
+test("rejects empty cond clauses and an else without a body", () => {
+  expect(() => parse("(cond ())")).toThrow();
+  expect(() => parse("(cond (else))")).toThrow();
+});
+
 test("parses cond expressions", () => {
   expect(
     parseFirst("(cond ((= 1 1) 1))").equals(

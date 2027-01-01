@@ -62,6 +62,22 @@ describe("CSE Machine Special Forms", () => {
     expectSchemeNumber(result, 4);
   });
 
+  test("cond returns the value of a final test-only clause", async () => {
+    expectSchemeNumber(await evaluate("(cond ((+ 1 1)))"), 2);
+  });
+
+  test("cond evaluates a matching test-only clause once", async () => {
+    const result = await evaluate(`
+      (define n 0)
+      (cond (#f 99) ((begin (set! n (+ n 1)) n)))
+    `);
+    expectSchemeNumber(result, 1);
+  });
+
+  test("cond continues after a false test-only clause", async () => {
+    expectSchemeNumber(await evaluate("(cond (#f) (else 3))"), 3);
+  });
+
   test("quote preserves symbols", async () => {
     const result = await evaluate("(car '(a b))");
     expect(result).toBeDefined();
