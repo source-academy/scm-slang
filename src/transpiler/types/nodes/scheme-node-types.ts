@@ -130,7 +130,6 @@ export namespace Atomic {
 
   /**
    * A node representing a Scheme lambda expression.
-   * TODO(#268): Support rest arguments.
    */
   export class Lambda implements Expression {
     location: Location;

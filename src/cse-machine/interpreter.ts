@@ -1,6 +1,7 @@
 import * as es from "estree";
 import { decode } from "..";
 import { apply, truthy } from "../stdlib/base";
+import { vector$45$$62$list } from "../stdlib/core-list";
 import { isProcedural, isPromise, type Steps } from "../stdlib/procedure";
 import type { CseContext } from "./context";
 import {
@@ -65,7 +66,7 @@ function extendEnv(closure: Closure, args: any[]): Environment {
       defineVariable(param.name, args[i], funcEnv);
     } else if (param.type === "RestElement") {
       const restName = (param.argument as es.Identifier).name;
-      defineVariable(restName, args.slice(i), funcEnv);
+      defineVariable(restName, vector$45$$62$list(args.slice(i)), funcEnv);
       break;
     }
   }

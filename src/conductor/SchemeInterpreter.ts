@@ -337,7 +337,11 @@ export class SchemeInterpreter {
           this.defineVariable(param.name, args[i], funcEnv);
         } else if (param.type === "RestElement") {
           const restName = (param.argument as es.Identifier).name;
-          this.defineVariable(restName, args.slice(i), funcEnv);
+          this.defineVariable(
+            restName,
+            stdlib.vector$45$$62$list(args.slice(i)),
+            funcEnv
+          );
           break;
         }
       }
