@@ -3,6 +3,7 @@
  */
 
 import * as es from "estree";
+import type { CseContext } from "./cse-machine/context";
 
 /**
  * A value at runtime. In scm-slang, values can be:
@@ -13,8 +14,7 @@ import * as es from "estree";
  */
 export type Value = any;
 
-// TODO(#268): Replace with actual Context type from cse-machine/context when available.
-export type Context = any;
+export type Context = CseContext;
 
 /**
  * Result of evaluating a chunk. One of three states:

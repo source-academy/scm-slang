@@ -148,8 +148,9 @@ export class Transpiler implements Visitor {
 
     // place an implicit vector-to-list conversion around the rest parameter
     // this is to ensure that the rest parameter is always a list
+    // under a name that no program binds
     const vectorToList = estreeBuilder.makeIdentifier(
-      "vector->list",
+      "$rest-to-list",
       node.location
     );
 
