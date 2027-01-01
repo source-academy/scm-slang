@@ -329,10 +329,11 @@ export class SchemeLexer implements Lexer {
   }
 
   private booleanToken(): void {
-    // A string or a quotation may follow without a space, though a name may hold their marks
+    // A string, a quotation or what starts with # may follow without a space, though a name may
+    // hold their marks
     while (
       this.isValidIdentifier(this.peek()) &&
-      !"\"'`,".includes(this.peek())
+      !"\"'`,#".includes(this.peek())
     ) {
       this.advance();
     }
