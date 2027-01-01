@@ -10,6 +10,7 @@ import {
   lookupVariable,
   setVariable,
 } from "./environment";
+import { datumToProgram } from "./datum";
 import { expandNode } from "./instrCreator";
 import type { Closure, ControlItem, Instruction } from "./types";
 import { isInstruction } from "./types";
@@ -29,7 +30,7 @@ function applyFunction(func: any, args: any[]): any {
 }
 
 function evaluateInNewEnv(
-  node: es.BlockStatement | es.Expression,
+  node: es.Program | es.BlockStatement | es.Expression,
   env: ReturnType<typeof createEnvironment>
 ): any {
   const context: CseContext = {
@@ -60,6 +61,25 @@ function applyClosure(closure: Closure, args: any[]): any {
   return evaluateInNewEnv(closure.body, extendEnv(closure, args));
 }
 
+interface Eval {
+  (expression: unknown, env?: Environment): any;
+  tag: "eval";
+  globalEnv: Environment;
+}
+
+function isEval(value: any): value is Eval {
+  return typeof value === "function" && value.tag === "eval";
+}
+
+// The machine runs eval on its own control; built-ins such as apply call it as a function.
+export function makeEval(globalEnv: Environment): Eval {
+  return Object.assign(
+    (expression: unknown, env: Environment = globalEnv): any =>
+      evaluateInNewEnv(datumToProgram(expression), env),
+    { tag: "eval" as const, globalEnv }
+  );
+}
+
 // Bounds the memory that a recursion without end takes before it is stopped
 const MAX_CONTROL_LENGTH = 1_000_000;
 
@@ -75,8 +95,13 @@ function unwind(context: CseContext): void {
   }
 }
 
-// Enters a closure on the machine's own control, so that JavaScript's stack does not grow.
-function enter(context: CseContext, closure: Closure, args: any[]): void {
+// Enters a procedure body, or the expression of an eval, on the machine's own control, so that
+// JavaScript's stack does not grow.
+function enter(
+  context: CseContext,
+  env: Environment,
+  body: es.Program | es.BlockStatement | es.Expression
+): void {
   // A tail call: nothing is left to do here but to return what the callee returns
   if (topTag(context) === "return") {
     unwind(context);
@@ -87,8 +112,8 @@ function enter(context: CseContext, closure: Closure, args: any[]): void {
     }
     context.control.push({ tag: "restore", env: context.env });
   }
-  context.env = extendEnv(closure, args);
-  context.control.push(closure.body);
+  context.env = env;
+  context.control.push(body);
 }
 
 function makeClosure(
@@ -133,7 +158,10 @@ function executeInstruction(
       }
 
       if (isClosure(callee)) {
-        enter(context, callee, finalArgs);
+        enter(context, extendEnv(callee, finalArgs), callee.body);
+      } else if (isEval(callee)) {
+        const [expression, env = callee.globalEnv] = finalArgs;
+        enter(context, env, datumToProgram(expression));
       } else {
         const result = applyFunction(callee, finalArgs);
         if (isPromise(result)) {

@@ -21,6 +21,7 @@ export interface Visitor {
   visitConditional(node: Atomic.Conditional): any;
 
   visitPair(node: Atomic.Pair): any;
+  visitValue(node: Atomic.Value): any;
   visitNil(node: Atomic.Nil): any;
   visitSymbol(node: Atomic.Symbol): any;
   visitSpliceMarker(node: Atomic.SpliceMarker): any;

@@ -13,7 +13,7 @@ import { Lexer } from "./lexer";
 import * as LexerError from "./lexer-error";
 
 // syntactic keywords in the scheme language
-let keywords = new Map<string, TokenType>([
+export const keywords = new Map<string, TokenType>([
   [".", TokenType.DOT],
   ["if", TokenType.IF],
   ["let", TokenType.LET],

@@ -56,4 +56,7 @@ export enum TokenType {
   VECTOR, // depreciated, as i believe
   // turning vector into a procedure call is better
   EOF,
+
+  // A value that is part of the data given to eval
+  VALUE,
 }

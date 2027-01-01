@@ -250,6 +250,10 @@ export class Transpiler implements Visitor {
 
     return [estreeBuilder.makeCallExpression(cons, [car, cdr], node.location)];
   }
+  visitValue(node: Atomic.Value): [es.Literal] {
+    return [estreeBuilder.makeLiteral(node.value, node.location)];
+  }
+
   visitNil(node: Atomic.Nil): [es.Literal] {
     return [estreeBuilder.makeLiteral(null, node.location)];
   }

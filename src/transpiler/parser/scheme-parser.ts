@@ -37,10 +37,19 @@ export class SchemeParser implements Parser {
   private current: number = 0;
   private quoteMode: QuoteMode = QuoteMode.NONE;
 
+  // Data may hold the empty list as a value, which source code may not write
+  private emptyListIsValue = false;
+
   constructor(source: string, tokens: Token[], chapter: number = Infinity) {
     this.source = source;
     this.tokens = tokens;
     this.chapter = chapter;
+  }
+
+  /** Parses an expression that was built from data, not read from source text. */
+  parseDatum(datum: Datum): Expression {
+    this.emptyListIsValue = true;
+    return this.parseExpression(datum);
   }
 
   private advance(): Token {
@@ -260,6 +269,8 @@ export class SchemeParser implements Parser {
 
   private parseToken(token: Token): Expression {
     switch (token.type) {
+      case TokenType.VALUE:
+        return new Atomic.Value(this.toLocation(token), token.literal);
       case TokenType.DELAY:
       case TokenType.IDENTIFIER:
         return this.quoteMode === QuoteMode.NONE
@@ -439,7 +450,7 @@ export class SchemeParser implements Parser {
   private parseNormalGroup(group: Group): Expression {
     // it is an error if the group is empty in a normal context
     if (group.length() === 0) {
-      if (this.chapter >= MACRO_CHAPTER) {
+      if (this.chapter >= MACRO_CHAPTER || this.emptyListIsValue) {
         // disable any verification for the empty group
         // the CSET machine will verify its validity
         return new Atomic.Nil(group.location);
@@ -1194,7 +1205,7 @@ export class SchemeParser implements Parser {
     }
 
     // Check last clause
-    // Verify lastClause is a group with size at least 2
+    // Verify lastClause is a group with size at least 1
     if (!isGroup(lastClause)) {
       throw new ParserError.ExpectedFormError(
         this.source,
@@ -1204,7 +1215,7 @@ export class SchemeParser implements Parser {
       );
     }
 
-    if (lastClause.length() < 2) {
+    if (lastClause.length() < 1) {
       throw new ParserError.ExpectedFormError(
         this.source,
         lastClause.firstToken().pos,
@@ -1222,13 +1233,23 @@ export class SchemeParser implements Parser {
       isElse = true;
     }
 
-    // verify that consequent is at least 1 expression
-    if (consequent.length < 1) {
+    // an else needs at least 1 expression
+    if (isElse && consequent.length < 1) {
       throw new ParserError.ExpectedFormError(
         this.source,
         lastClause.location.start,
         lastClause,
         "(<pred> <body>+)"
+      );
+    }
+
+    // A clause of only a test gives the value of the test
+    if (consequent.length < 1) {
+      const onlyTest = this.parseExpression(test);
+      return new Extended.Cond(
+        group.location,
+        [...convertedClauses, onlyTest],
+        [...convertedConsequents, onlyTest]
       );
     }
 

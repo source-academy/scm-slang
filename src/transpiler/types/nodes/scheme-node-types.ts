@@ -319,6 +319,22 @@ export namespace Atomic {
   /**
    * A node representing nil, an empty scheme list.
    */
+  /** A value that is part of the data given to eval, such as a number or a procedure. */
+  export class Value implements Expression {
+    location: Location;
+    value: any;
+    constructor(location: Location, value: any) {
+      this.location = location;
+      this.value = value;
+    }
+    accept(visitor: Visitor): any {
+      return visitor.visitValue(this);
+    }
+    equals(other: Expression): boolean {
+      return other instanceof Value && this.value === other.value;
+    }
+  }
+
   export class Nil implements Expression {
     location: Location;
     constructor(location: Location) {
