@@ -31,7 +31,8 @@ export type Instruction =
   | { tag: "pop" }
   | { tag: "return" }
   | { tag: "restore"; env: Environment }
-  | { tag: "resume"; steps: Steps };
+  | { tag: "resume"; steps: Steps }
+  | { tag: "end-atomic" };
 
 export function isInstruction(item: ControlItem): item is Instruction {
   return typeof item === "object" && item !== null && "tag" in item;
