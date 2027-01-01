@@ -362,8 +362,20 @@ export class Transpiler implements Visitor {
   }
 
   // turn into an array
-  visitVector(node: Atomic.Vector): [es.ArrayExpression] {
+  visitVector(node: Atomic.Vector): [es.ArrayExpression | es.CallExpression] {
     const newElements = node.elements.flatMap(e => e.accept(this));
+    if (node.elements.some(e => e instanceof Atomic.SpliceMarker)) {
+      const list = estreeBuilder.makeCallExpression(
+        estreeBuilder.makeIdentifier("list", node.location),
+        newElements,
+        node.location
+      );
+      const splice = estreeBuilder.makeIdentifier(
+        "$splice-vector",
+        node.location
+      );
+      return [estreeBuilder.makeCallExpression(splice, [list], node.location)];
+    }
     return [estreeBuilder.makeArrayExpression(newElements, node.location)];
   }
 

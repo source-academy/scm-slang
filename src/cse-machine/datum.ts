@@ -14,7 +14,6 @@ import { Redefiner, Simplifier, Transpiler } from "../transpiler/visitors";
 // The chapter that has eval
 const CHAPTER = 4;
 
-// The parser expands a quasiquotation only from the short forms, so data is given to it in those
 const AFFECTORS = new Map<string, [TokenType, string]>([
   ["quote", [TokenType.APOSTROPHE, "'"]],
   ["quasiquote", [TokenType.BACKTICK, "`"]],
@@ -50,6 +49,23 @@ function toAffected(value: unknown, quasiquoted: boolean): Datum | undefined {
 }
 
 function toDatum(value: unknown, quasiquoted = false): Datum {
+  // A vector that may hold an unquote is rebuilt; any other is handed on as itself
+  if (
+    quasiquoted &&
+    Array.isArray(value) &&
+    !isPair(value) &&
+    value.some(isPair)
+  ) {
+    const elements = value.map(element => toDatum(element, quasiquoted));
+    return Group.build([
+      token(TokenType.HASH_VECTOR, "#"),
+      Group.build([
+        token(TokenType.LEFT_PAREN, "("),
+        ...elements,
+        token(TokenType.RIGHT_PAREN, ")"),
+      ]),
+    ]);
+  }
   if (value instanceof _Symbol) {
     const name = value.sym;
     return token(keywords.get(name) ?? TokenType.IDENTIFIER, name);
