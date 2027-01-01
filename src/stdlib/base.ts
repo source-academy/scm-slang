@@ -762,7 +762,6 @@ export const list$61$: Function = procedural(function* (
   elt: (x: any, y: any) => boolean,
   ...rest: core.List[]
 ): Steps {
-  // The first list is compared with the second, the second with the third, and so on
   for (let i = 1; i < rest.length; i++) {
     const same = yield call(elt, rest[i - 1], rest[i]);
     if (!same) return same;
