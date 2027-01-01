@@ -481,10 +481,13 @@ export const list$45$tabulate: Function = procedural(function* (
   n: core.SchemeNumber,
   f: (a: core.SchemeNumber) => any
 ) {
+  // Counting up to any other number would not end
+  if (!core.is_integer(n) || $60$(n, make_number(0))) {
+    error("list-tabulate: expected a non-negative integer");
+  }
   const values: any[] = [];
-  while (!$61$(n, make_number(0))) {
-    values.push(yield call(f, n));
-    n = atomic_subtract(n, make_number(1));
+  for (let i = make_number(0); $60$(i, n); i = atomic_add(i, make_number(1))) {
+    values.push(yield call(f, i));
   }
   return listOf(values);
 });

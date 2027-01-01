@@ -161,7 +161,7 @@ test.each([
   ["(reduce + 0 (map double (list 1 2 3)))", "12"],
   ["(apply double (list 4))", "8"],
   ["(for-each double (list 1 2))", "undefined"],
-  ["(list-tabulate 3 double)", "(6 4 2)"],
+  ["(list-tabulate 3 double)", "(0 2 4)"],
   [
     "(stream-ref (stream-map double (cons-stream 1 (cons-stream 2 '()))) 1)",
     "4",
