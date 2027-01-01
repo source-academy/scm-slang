@@ -1108,14 +1108,14 @@ export class SchemeParser implements Parser {
       );
     }
     // Form: (cond (<pred> <body>)*)
-    //     | (cond (<pred> <body>)* (else <val>))
+    //     | (cond (<pred> <body>)* (else <body>+))
     // ensure that the group has at least 2 elements
     if (group.length() < 2) {
       throw new ParserError.ExpectedFormError(
         this.source,
         group.location.start,
         group,
-        "(cond (<pred> <body>*)* (else <val>)?)"
+        "(cond (<pred> <body>*)* (else <body>+)?)"
       );
     }
     const elements = group.unwrap();
@@ -1194,7 +1194,7 @@ export class SchemeParser implements Parser {
         this.source,
         lastClause.pos,
         lastClause,
-        "(<pred> <body>+) | (else <val>)"
+        "(<pred> <body>+) | (else <body>+)"
       );
     }
 
@@ -1203,7 +1203,7 @@ export class SchemeParser implements Parser {
         this.source,
         lastClause.firstToken().pos,
         lastClause.firstToken(),
-        "(<pred> <body>+) | (else <val>)"
+        "(<pred> <body>+) | (else <body>+)"
       );
     }
 
@@ -1214,15 +1214,6 @@ export class SchemeParser implements Parser {
     // verify that test is an else token
     if (isToken(test) && test.type === TokenType.ELSE) {
       isElse = true;
-      // verify that consequent is of length 1
-      if (consequent.length !== 1) {
-        throw new ParserError.ExpectedFormError(
-          this.source,
-          lastClause.location.start,
-          lastClause,
-          "(else <val>)"
-        );
-      }
     }
 
     // verify that consequent is at least 1 expression
