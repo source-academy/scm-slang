@@ -51,7 +51,12 @@ export async function runInContext(
 ): Promise<Result> {
   const chapter = options.chapter ?? FULL_CHAPTER;
   // Macros are not implemented, so Full Scheme is parsed as §4
-  const program = schemeParse(code, Math.min(chapter, 4));
+  const program = schemeParse(
+    code,
+    Math.min(chapter, 4),
+    undefined,
+    chapter === FULL_CHAPTER
+  );
   const machine: CseContext = context ?? {
     control: [],
     stash: [],
