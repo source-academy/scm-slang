@@ -3,6 +3,7 @@ import { TokenType } from "../types/tokens/token-type";
 import { Location } from "../types/location";
 import { Atomic, Expression, Extended } from "../types/nodes/scheme-node-types";
 import * as ParserError from "./parser-error";
+import { keywords } from "../lexer/scheme-lexer";
 import { Datum } from "../types/tokens/datum";
 import { Group } from "../types/tokens/group";
 import { Parser } from "./parser";
@@ -19,9 +20,12 @@ import {
 /**
  * An enum representing the current quoting mode of the parser.
  */
-// SICP names a parameter delay, so that keyword is a name except at the head of a form
+// A keyword is a name except at the head of a form: SICP names a parameter delay
 function isName(token: Token): boolean {
-  return token.type === TokenType.IDENTIFIER || token.type === TokenType.DELAY;
+  return (
+    token.type === TokenType.IDENTIFIER ||
+    (token.type !== TokenType.DOT && keywords.get(token.lexeme) === token.type)
+  );
 }
 
 enum QuoteMode {
@@ -268,14 +272,14 @@ export class SchemeParser implements Parser {
   }
 
   private parseToken(token: Token): Expression {
+    if (isName(token)) {
+      return this.quoteMode === QuoteMode.NONE
+        ? new Atomic.Identifier(this.toLocation(token), token.lexeme)
+        : new Atomic.Symbol(this.toLocation(token), token.lexeme);
+    }
     switch (token.type) {
       case TokenType.VALUE:
         return new Atomic.Value(this.toLocation(token), token.literal);
-      case TokenType.DELAY:
-      case TokenType.IDENTIFIER:
-        return this.quoteMode === QuoteMode.NONE
-          ? new Atomic.Identifier(this.toLocation(token), token.lexeme)
-          : new Atomic.Symbol(this.toLocation(token), token.lexeme);
       // all of these are self evaluating, and so can be left alone regardless of quote mode
       case TokenType.NUMBER:
         return new Atomic.NumericLiteral(
@@ -293,8 +297,8 @@ export class SchemeParser implements Parser {
           token.literal as string
         );
       default:
-        // if in a quoting context, or when dealing with the macro chapter,
-        // any keyword is instead treated as a symbol
+        // in a quoting context, or when dealing with the macro chapter, what is left, such as a
+        // dot, is treated as a symbol
         if (
           this.quoteMode !== QuoteMode.NONE ||
           this.chapter >= MACRO_CHAPTER

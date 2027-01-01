@@ -33,7 +33,10 @@ as long as each closes what it opened.
 
 A name is a sequence of characters without whitespace, parentheses, brackets,
 semicolons or vertical bars, such as \verb|square|, \verb|list->string|,
-\verb|<=| or \verb|set-up!|. The names of the special forms are reserved.
+\verb|<=| or \verb|set-up!|. The name of a special form, such as \verb|if| or
+\verb|delay|, can be the name of a variable or parameter, but at the head of a
+list it is always the special form: a procedure of that name cannot be applied
+by writing its name there.
 
 The booleans are \verb|#t| and \verb|#f|. Strings are written between double
 quotes and may run over several lines. A backslash has no special meaning, so a
