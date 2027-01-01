@@ -760,11 +760,17 @@ export const reduce$45$right: Function = procedural(function* (
 
 export const list$61$: Function = procedural(function* (
   elt: (x: any, y: any) => boolean,
-  ...rest: core.List[]
+  ...lists: core.List[]
 ): Steps {
-  for (let i = 1; i < rest.length; i++) {
-    const same = yield call(elt, rest[i - 1], rest[i]);
-    if (!same) return same;
+  for (let i = 1; i < lists.length; i++) {
+    let xs = lists[i - 1];
+    let ys = lists[i];
+    while (xs !== null && ys !== null) {
+      if (!truthy(yield call(elt, car(xs), car(ys)))) return false;
+      xs = cdr(xs);
+      ys = cdr(ys);
+    }
+    if (xs !== ys) return false;
   }
   return true;
 });
