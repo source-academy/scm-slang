@@ -669,17 +669,16 @@ export class SchemeReal {
     return this.value > other.value;
   }
 
+  /** Only of a real that is an integer. */
+  getBigInt(): bigint {
+    return BigInt(this.value);
+  }
+
   negate(): SchemeReal {
     return SchemeReal.build(-this.value);
   }
 
   multiplicativeInverse(): SchemeReal {
-    if (
-      this === SchemeReal.INEXACT_ZERO ||
-      this === SchemeReal.INEXACT_NEG_ZERO
-    ) {
-      throw new Error("Division by zero");
-    }
     return SchemeReal.build(1 / this.value);
   }
 
@@ -901,7 +900,11 @@ export function is_number(a: any): boolean {
 }
 
 export function is_integer(a: any): boolean {
-  return is_number(a) && a.numberType <= 1;
+  return (
+    is_number(a) &&
+    (a.numberType <= 1 ||
+      (a instanceof SchemeReal && Number.isInteger(a.coerce())))
+  );
 }
 
 export function is_rational(a: any): boolean {
@@ -1232,6 +1235,20 @@ export const expt = (n: SchemeNumber, e: SchemeNumber): SchemeNumber => {
 
     return SchemePolar.build(mag, angle).toCartesian();
   }
+  if (is_exact(n) && e instanceof SchemeInteger) {
+    const power = e.getBigInt();
+    const size = power < 0n ? -power : power;
+    const [top, bottom] =
+      n instanceof SchemeRational
+        ? [n.getNumerator(), n.getDenominator()]
+        : [(n as SchemeInteger).getBigInt(), 1n];
+    const raised = [top ** size, bottom ** size];
+    const [numerator, denominator] = power < 0n ? raised.reverse() : raised;
+    if (denominator === 0n) {
+      throw new Error("Division by zero");
+    }
+    return SchemeRational.build(numerator, denominator);
+  }
   // coerce both numbers to javascript numbers
   const base = n.coerce();
   const exponent = e.coerce();
@@ -1433,17 +1450,11 @@ export const atan = (n: SchemeNumber, m?: SchemeNumber): SchemeNumber => {
   }
 
   if (m !== undefined) {
-    // two argument case, we construct a complex number with n + mi
-    // if neither n nor m are real, it's an error
+    // the angle of the point (m, n)
     if (!is_real(n) || !is_real(m)) {
       throw new Error("atan: expected real numbers");
     }
-    return atan(
-      SchemeComplex.build(
-        n as SchemeInteger | SchemeRational | SchemeReal,
-        m as SchemeInteger | SchemeRational | SchemeReal
-      )
-    );
+    return SchemeReal.build(Math.atan2(n.coerce(), m.coerce()));
   }
 
   if (!is_real(n)) {
