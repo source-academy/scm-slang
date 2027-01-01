@@ -1036,7 +1036,12 @@ export function atomic_subtract(
 }
 
 export function atomic_divide(a: SchemeNumber, b: SchemeNumber): SchemeNumber {
-  return atomic_multiply(a, atomic_inverse(b));
+  // As in MIT Scheme, an exact zero that divides an inexact number counts as inexact
+  const divisor =
+    is_inexact(a) && is_exact(b) && atomic_equals(b, SchemeInteger.build(0n))
+      ? SchemeReal.build(0)
+      : b;
+  return atomic_multiply(a, atomic_inverse(divisor));
 }
 
 /**
