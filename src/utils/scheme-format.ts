@@ -44,6 +44,23 @@ function formatPair(
   return `(${parts.join(" ")} . ${formatValue(current)})`;
 }
 
+const WRITTEN_ESCAPES: Record<string, string> = {
+  '"': '\\"',
+  "\\": "\\\\",
+  "\t": "\\t",
+  "\n": "\\n",
+  "\r": "\\r",
+};
+
+// As R7RS write does, so that what is shown can be typed in again
+function writeString(value: string): string {
+  const escaped = value.replace(
+    /["\\\x00-\x1f\x7f]/g,
+    c => WRITTEN_ESCAPES[c] ?? `\\x${c.charCodeAt(0).toString(16)};`
+  );
+  return `"${escaped}"`;
+}
+
 export function formatSchemeValue(
   value: any,
   options: FormatOptions = {},
@@ -57,7 +74,7 @@ export function formatSchemeValue(
   if (isSchemeNumber(value)) return value.toString();
   if (typeof value === "boolean") return value ? "#t" : "#f";
   if (typeof value === "string") {
-    return quoteStrings ? `"${value}"` : value;
+    return quoteStrings ? writeString(value) : value;
   }
   if (typeof value === "number") return String(value);
   if (typeof value === "function") return "#<procedure>";

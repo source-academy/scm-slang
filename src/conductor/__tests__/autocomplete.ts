@@ -1,5 +1,6 @@
 import AutoCompletePlugin from "../autocomplete";
 import { documentation } from "../autocomplete/docs";
+import { declarationsAt } from "../autocomplete/names";
 import { createGlobalEnvironment } from "../../cse-machine/environment";
 import { FULL_CHAPTER } from "../../stdlib/chapters";
 import { decode } from "../../index";
@@ -156,4 +157,12 @@ describe("hover", () => {
   ])("shows nothing for %s", code => {
     expect(hover(code)).toBeNull();
   });
+});
+
+test("a string with an escaped quote does not hide what follows it", () => {
+  expect(
+    declarationsAt(String.raw`(define a "\"") (define b 1) `, 30)
+      .flat()
+      .map(({ name }) => name)
+  ).toEqual(["a", "b"]);
 });

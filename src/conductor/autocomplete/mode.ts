@@ -43,6 +43,10 @@ export default function schemeMode(chapter: number): SyntaxHighlightData {
         { defaultToken: "comment" },
       ],
       string: [
+        {
+          token: "constant.language.escape",
+          regex: "\\\\(?:x[0-9a-fA-F]+;|.)",
+        },
         { token: "string", regex: '"', next: "start" },
         { defaultToken: "string" },
       ],
