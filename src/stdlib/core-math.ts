@@ -1478,6 +1478,12 @@ export const atan = (n: SchemeNumber, m?: SchemeNumber): SchemeNumber => {
   return SchemeReal.build(Math.atan(n.coerce()));
 };
 
+// The denominator must be positive. BigInt division truncates, which rounds a negative quotient up.
+const floorDivide = (numerator: bigint, denominator: bigint): bigint => {
+  const quotient = numerator / denominator;
+  return numerator % denominator < 0n ? quotient - 1n : quotient;
+};
+
 export const floor = (n: SchemeNumber): SchemeNumber => {
   if (!is_number(n)) {
     throw new Error("floor: expected number");
@@ -1490,11 +1496,10 @@ export const floor = (n: SchemeNumber): SchemeNumber => {
     return n;
   }
   if (n.numberType === NumberType.RATIONAL) {
-    // floor is numerator // denominator
     const rational = n as SchemeRational;
-    const numerator = rational.getNumerator();
-    const denominator = rational.getDenominator();
-    return SchemeInteger.build(numerator / denominator);
+    return SchemeInteger.build(
+      floorDivide(rational.getNumerator(), rational.getDenominator())
+    );
   }
   return SchemeReal.build(Math.floor(n.coerce()));
 };
@@ -1511,11 +1516,10 @@ export const ceiling = (n: SchemeNumber): SchemeNumber => {
     return n;
   }
   if (n.numberType === NumberType.RATIONAL) {
-    // ceiling is (numerator + denominator - 1) // denominator
     const rational = n as SchemeRational;
-    const numerator = rational.getNumerator();
-    const denominator = rational.getDenominator();
-    return SchemeInteger.build((numerator + denominator - 1n) / denominator);
+    return SchemeInteger.build(
+      -floorDivide(-rational.getNumerator(), rational.getDenominator())
+    );
   }
   return SchemeReal.build(Math.ceil(n.coerce()));
 };
@@ -1554,13 +1558,21 @@ export const round = (n: SchemeNumber): SchemeNumber => {
     return n;
   }
   if (n.numberType === NumberType.RATIONAL) {
-    // round is numerator + denominator // 2 * denominator
     const rational = n as SchemeRational;
     const numerator = rational.getNumerator();
     const denominator = rational.getDenominator();
-    return SchemeInteger.build((numerator + denominator / 2n) / denominator);
+    const lower = floorDivide(numerator, denominator);
+    const rest = numerator - lower * denominator;
+    const up =
+      2n * rest > denominator ||
+      (2n * rest === denominator && lower % 2n !== 0n);
+    return SchemeInteger.build(up ? lower + 1n : lower);
   }
-  return SchemeReal.build(Math.round(n.coerce()));
+  const value = n.coerce();
+  const rounded = Math.round(value);
+  // R7RS rounds a half to the even neighbour, Math.round upwards
+  const odd = rounded - value === 0.5 && rounded % 2 !== 0;
+  return SchemeReal.build(odd ? rounded - 1 : rounded);
 };
 
 export const make$45$rectangular = (
