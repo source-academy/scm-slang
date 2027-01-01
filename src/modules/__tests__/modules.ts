@@ -153,7 +153,7 @@ test.each([
   ["(map (lambda (x) (double x)) (list 1 2))", "(2 4)"],
   ["(filter positive (list -1 2 -3 4))", "(2 4)"],
   ["(any positive (list -1 2))", "#t"],
-  ["(fold (lambda (acc x) (+ acc (double x))) 0 (list 1 2))", "6"],
+  ["(fold (lambda (x acc) (+ acc (double x))) 0 (list 1 2))", "6"],
   [
     "(fold-right (lambda (x acc) (cons (double x) acc)) '() (list 1 2))",
     "(2 4)",

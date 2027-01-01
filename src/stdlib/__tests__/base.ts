@@ -120,7 +120,7 @@ test("lcm", () => {
 test("fold works as expected", () => {
   expect(
     base.fold(
-      (acc: any, x: any) => x,
+      (x: any, _acc: any) => x,
       makeInteger(0),
       base.list(makeInteger(1), makeInteger(2), makeInteger(3))
     )

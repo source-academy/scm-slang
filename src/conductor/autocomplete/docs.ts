@@ -140,11 +140,11 @@ false | The boolean #f.
 (map f xs ...) | The list of the results of f on the elements.
 (filter predicate xs) | The elements of xs that satisfy the predicate.
 (any predicate xs) | Whether an element of xs satisfies the predicate.
-(fold f initial xs ...) | The same as fold-left.
+(fold f initial xs ...) | Calls (f x ... accumulated) from the left.
 (fold-left f initial xs ...) | Calls (f accumulated x ...) from the left.
 (fold-right f initial xs ...) | Calls (f x ... accumulated) from the right.
-(reduce f initial list) | Combines the elements of the list with f; initial is the result for the empty list.
-(reduce-left f initial list) | Combines the elements of the list with f from the left.
+(reduce f initial list) | Combines the elements of the list from the left, calling (f element accumulated); initial is the result for the empty list.
+(reduce-left f initial list) | Combines the elements of the list from the left, calling (f accumulated element).
 (reduce-right f initial list) | Combines the elements of the list with f from the right.
 (list= elements-equal? xs ...) | Whether the lists have equal elements.
 (apply f argument ... list) | Calls f with the arguments and the elements of the list.

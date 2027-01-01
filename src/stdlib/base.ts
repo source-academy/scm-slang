@@ -631,7 +631,21 @@ export const map: Function = procedural(function* (
   return listOf(values);
 });
 
+// SRFI 1: (f element ... accumulated)
 export const fold: Function = procedural(function* (
+  f: Function,
+  acc: any,
+  xs: core.List,
+  ...rest: core.List[]
+) {
+  for (const row of rows([xs, ...rest])) {
+    acc = yield call(f, ...row, acc);
+  }
+  return acc;
+});
+
+// MIT Scheme: (f accumulated element ...)
+export const fold$45$left: Function = procedural(function* (
   f: Function,
   acc: any,
   xs: core.List,
@@ -642,8 +656,6 @@ export const fold: Function = procedural(function* (
   }
   return acc;
 });
-
-export const fold$45$left: Function = fold;
 
 export const fold$45$right: Function = procedural(function* (
   f: Function,
@@ -665,16 +677,30 @@ export const reduce: Function = procedural(function* (
   return null$63$(xs) ? ridentity : yield call(fold, f, car(xs), cdr(xs));
 });
 
-export const reduce$45$left: Function = reduce;
-
-export const reduce$45$right: Function = procedural(function* (
+export const reduce$45$left: Function = procedural(function* (
   f: Function,
   ridentity: any,
   xs: core.List
 ) {
   return null$63$(xs)
     ? ridentity
-    : yield call(fold$45$right, f, car(xs), cdr(xs));
+    : yield call(fold$45$left, f, car(xs), cdr(xs));
+});
+
+export const reduce$45$right: Function = procedural(function* (
+  f: Function,
+  ridentity: any,
+  xs: core.List
+) {
+  const elements = rows([xs]).map(([x]) => x);
+  if (elements.length === 0) {
+    return ridentity;
+  }
+  let acc = elements.pop();
+  for (const x of elements.reverse()) {
+    acc = yield call(f, x, acc);
+  }
+  return acc;
 });
 
 export const list$61$: Function = procedural(function* (
