@@ -69,7 +69,6 @@ export const compose: Function = (...fs: Function[]) => {
   return fs.reduce((f, g) => (x: any) => andThen(g(x), y => f(y)), identity);
 };
 
-// The arguments of the procedure that apply is given: its own, with the last, a list, spread out
 const applyArguments = (args: any[]): any[] => {
   const lastList = args[args.length - 1];
   if (!list$63$(lastList)) {
