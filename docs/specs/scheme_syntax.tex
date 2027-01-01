@@ -31,7 +31,8 @@ right and stop as soon as the value is decided.
 \item \verb|'datum| and \verb|(quote datum)| give the datum itself, without
   evaluating it: a number, a symbol or a list.
 \item \verb|`datum| and \verb|(quasiquote datum)| do the same, except that a part
-  written \verb|,expression| is evaluated.
+  written \verb|,expression| is evaluated. A part of a list written
+  \verb|,@expression| is evaluated to a list, whose elements take its place.
 \end{itemize}
 \fi
 

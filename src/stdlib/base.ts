@@ -800,23 +800,25 @@ class SpliceMarker {
 export const $36$make$45$splice: Function = (xs: core.List) =>
   new SpliceMarker(xs);
 
-// at runtime, splices the list into the parent list.
-export const $36$resolve$45$splice: Function = (xs: core.List) => {
-  if (null$63$(xs)) {
-    return null;
-  }
-
-  const first = car(xs);
-  const rest = cdr(xs);
-
-  if (first instanceof SpliceMarker) {
-    if (!list$63$(first.value)) {
-      error("splice: expected list");
+// at runtime, splices the marked lists into the list that holds them, which ends in tail.
+export const $36$resolve$45$splice: Function = (
+  xs: core.List,
+  tail: any = null
+) => {
+  let result = tail;
+  for (const [item] of rows([xs]).reverse()) {
+    if (!(item instanceof SpliceMarker)) {
+      result = cons(item, result);
+      continue;
     }
-    return append(first.value, $36$resolve$45$splice(rest));
-  } else {
-    return cons(first, $36$resolve$45$splice(rest));
+    if (!list$63$(item.value)) {
+      error("unquote-splicing: expected a list");
+    }
+    for (const [element] of rows([item.value]).reverse()) {
+      result = cons(element, result);
+    }
   }
+  return result;
 };
 
 // vectors (SRFI-133)
