@@ -250,131 +250,45 @@ export const $47$: Function = (
 export const abs: Function = (n: core.SchemeNumber[]) =>
   negative$63$(n) ? atomic_negate(n) : n;
 
+function integerOperands(
+  name: string,
+  a: core.SchemeInteger,
+  b: core.SchemeInteger
+): [bigint, bigint] {
+  if (!integer$63$(a) || !integer$63$(b)) {
+    error(`${name}: expected integers`);
+  }
+  if (atomic_equals(b, make_number(0))) {
+    error(`${name}: division by zero`);
+  }
+  return [a.getBigInt(), b.getBigInt()];
+}
+
 export const quotient: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  if (!integer$63$(a) || !integer$63$(b)) {
-    error("quotient: expected integers");
-  }
-  if (atomic_equals(b, make_number(0))) {
-    error("quotient: division by zero");
-  }
-
-  let remainder = modulo(a, b);
-
-  let quotient = atomic_divide(
-    atomic_subtract(a, remainder),
-    b
-  ) as core.SchemeInteger;
-
-  if (atomic_equals(remainder, make_number(0))) {
-    return quotient;
-  }
-
-  // if both a and b are same-signed, we are done
-  if (
-    atomic_less_than(a, make_number(0)) &&
-    atomic_less_than(b, make_number(0))
-  ) {
-    return quotient;
-  }
-
-  if (
-    atomic_greater_than(a, make_number(0)) &&
-    atomic_greater_than(b, make_number(0))
-  ) {
-    return quotient;
-  }
-
-  // if a is negative, we need to increment the quotient
-  // to account for the remainder
-  if (atomic_less_than(a, make_number(0))) {
-    quotient = atomic_add(quotient, make_number(1)) as core.SchemeInteger;
-  }
-
-  // if b is negative, we need to decrement the quotient
-  // to account for the remainder
-  if (atomic_less_than(b, make_number(0))) {
-    quotient = atomic_add(quotient, make_number(1)) as core.SchemeInteger;
-  }
-
-  return quotient;
+  const [x, y] = integerOperands("quotient", a, b);
+  return core.SchemeInteger.build(x / y);
 };
 
 export const remainder: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  if (!integer$63$(a) || !integer$63$(b)) {
-    error("remainder: expected integers");
-  }
-  if (atomic_equals(b, make_number(0))) {
-    error("remainder: division by zero");
-  }
-
-  let q = quotient(a, b);
-
-  let remainder = atomic_subtract(
-    a,
-    atomic_multiply(q, b)
-  ) as core.SchemeInteger;
-
-  return remainder;
+  const [x, y] = integerOperands("remainder", a, b);
+  return core.SchemeInteger.build(x % y);
 };
 
 export const modulo: Function = (
   a: core.SchemeInteger,
   b: core.SchemeInteger
 ) => {
-  if (!integer$63$(a) || !integer$63$(b)) {
-    error("modulo: expected integers");
-  }
-  if (atomic_equals(b, make_number(0))) {
-    error("modulo: division by zero");
-  }
-
-  let working = a;
-
-  while (atomic_greater_than_or_equals(abs(working), abs(b))) {
-    if (atomic_less_than(working, make_number(0))) {
-      if (atomic_less_than(b, make_number(0))) {
-        working = atomic_subtract(working, b) as core.SchemeInteger;
-      } else {
-        working = atomic_add(working, b) as core.SchemeInteger;
-      }
-    } else {
-      if (atomic_less_than(b, make_number(0))) {
-        working = atomic_add(working, b) as core.SchemeInteger;
-      } else {
-        working = atomic_subtract(working, b) as core.SchemeInteger;
-      }
-    }
-  }
-
-  // we need to deal with the sign of the result
-  // in 4 separate cases
-  if (atomic_less_than(working, make_number(0))) {
-    if (atomic_less_than(b, make_number(0))) {
-      // both are negative
-      // do nothing
-      return working;
-    } else {
-      // b is positive
-      // result needs to be positive - add b to the working
-      return atomic_add(working, b) as core.SchemeInteger;
-    }
-  } else {
-    if (atomic_less_than(b, make_number(0))) {
-      // b is negative
-      // result needs to be negative - add b to the working
-      return atomic_add(working, b) as core.SchemeInteger;
-    } else {
-      // both are positive
-      // do nothing
-      return working;
-    }
-  }
+  const [x, y] = integerOperands("modulo", a, b);
+  const rest = x % y;
+  // the result takes the sign of the divisor
+  const wrongSign = rest !== 0n && rest < 0n !== y < 0n;
+  return core.SchemeInteger.build(wrongSign ? rest + y : rest);
 };
 
 function atomic_gcd(
