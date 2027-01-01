@@ -37,7 +37,7 @@ Documentation: <https://docs.sourceacademy.org>.
 (show heart)
 ```
 
-Imported names are those of the module, such as `flip_vert`. Numbers from a module that are whole are exact. Symbols cannot be passed to a module, and `eval` cannot call a module function.
+Imported names are those of the module, such as `flip_vert`. Numbers from a module that are whole are exact. Symbols cannot be passed to a module.
 
 # Requirements
 
@@ -62,3 +62,6 @@ $ git clone https://github.com/source-academy/scm-slang.git
 $ cd scm-slang
 $ yarn
 ```
+
+The build also writes `dist/scheme-runner.cjs`, which runs a program without a
+host: `runInContext(code, undefined, { chapter, output })`.

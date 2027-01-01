@@ -219,11 +219,14 @@ test("does not lose its place after an error in a module call", async () => {
   expect(await run("x")).toBe("1");
 });
 
+test("eval calls a module function", async () => {
+  expect(await setup().run(`${imports}(eval '(double 1))`)).toBe("2");
+});
+
 test.each([
   ['(import "nothing" (x))', 'Cannot load module "nothing": not found'],
   ['(import "test" (x))', 'Module "test" has no export "x"'],
   [`${imports}(double 1 2)`, "Expected 1 arguments, got 2"],
-  [`${imports}(eval '(double 1))`, "eval: cannot call a module function"],
 ])("rejects %s", async (code, message) => {
   await expect(setup().run(code)).rejects.toThrow(message);
 });
