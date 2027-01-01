@@ -425,6 +425,8 @@ export const numerator: Function = core.numerator;
 export const denominator: Function = core.denominator;
 export const exact: Function = core.exact;
 export const inexact: Function = core.inexact;
+export const exact$45$$62$inexact: Function = core.inexact;
+export const inexact$45$$62$exact: Function = core.exact;
 
 export const square: Function = (n: core.SchemeNumber) => $42$(n, n);
 export const expt: Function = core.expt;
@@ -1146,6 +1148,55 @@ export const memq: Function = (x: any, xs: core.List) => {
   return current === null ? false : current;
 };
 
+export const memv: Function = (x: any, xs: core.List) => {
+  let current: any = xs;
+  while (current !== null && !eqv$63$(x, car(current))) {
+    current = cdr(current);
+  }
+  return current === null ? false : current;
+};
+
+// member and assoc take the equality to use as an optional last argument
+export const member: Function = procedural(function* (
+  x: any,
+  xs: core.List,
+  same: Function = equal$63$
+) {
+  let current: any = xs;
+  while (current !== null && (yield same(x, car(current))) === false) {
+    current = cdr(current);
+  }
+  return current === null ? false : current;
+});
+
+function* search(
+  key: any,
+  alist: core.List,
+  same: Function
+): Generator<any, any, any> {
+  let current: any = alist;
+  while (current !== null) {
+    const entry: any = car(current);
+    if ((yield same(key, car(entry))) !== false) return entry;
+    current = cdr(current);
+  }
+  return false;
+}
+
+export const assq: Function = procedural(function* (k: any, xs: core.List) {
+  return yield* search(k, xs, eq$63$);
+});
+export const assv: Function = procedural(function* (k: any, xs: core.List) {
+  return yield* search(k, xs, eqv$63$);
+});
+export const assoc: Function = procedural(function* (
+  k: any,
+  xs: core.List,
+  same: Function = equal$63$
+) {
+  return yield* search(k, xs, same);
+});
+
 export const for$45$each: Function = procedural(function* (
   f: Function,
   ...lists: core.List[]
@@ -1208,6 +1259,24 @@ export const stream$45$for$45$each: Function = procedural(function* (
     yield f(car(s));
     s = yield stream$45$cdr(s);
   }
+});
+
+export const stream$45$tail: Function = procedural(function* (s: any, k: any) {
+  let current = s;
+  for (let i = 0; i < core.coerce_to_number(k); i++) {
+    current = yield stream$45$cdr(current);
+  }
+  return current;
+});
+
+export const stream$45$head: Function = procedural(function* (s: any, k: any) {
+  const items: any[] = [];
+  let current = s;
+  for (let i = 0; i < core.coerce_to_number(k); i++) {
+    items.push(car(current));
+    current = yield stream$45$cdr(current);
+  }
+  return list(...items);
 });
 
 export const stream$45$ref: Function = procedural(function* (

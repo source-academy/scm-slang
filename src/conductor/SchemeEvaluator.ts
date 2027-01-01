@@ -94,6 +94,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
       const result = await runInContext(chunk, this.context, {
         ...this.options,
         modules: this.modules,
+        input: () => this.conductor.requestInput(),
         output: (text: string) => {
           this.conductor.sendOutput(text);
         },

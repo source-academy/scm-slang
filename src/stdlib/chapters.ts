@@ -5,7 +5,7 @@
 export const FULL_CHAPTER = Infinity;
 
 const CHAPTER_2 = `
-  for-each memq nil symbol->string
+  for-each memq memv member assq assv assoc nil symbol->string
   cons xcons car cdr pair? not-pair?
   caar cadr cdar cddr caaar caadr cadar caddr cdaar cdadr cddar cdddr
   caaaar caaadr caadar caaddr cadaar cadadr caddar cadddr
@@ -21,14 +21,14 @@ const CHAPTER_2 = `
 
 const CHAPTER_3 = `
   the-empty-stream stream-null? stream-car stream-cdr stream-map stream-filter
-  stream-for-each stream-ref stream-append
+  stream-for-each stream-ref stream-append stream-head stream-tail
   set-car! set-cdr! list-set! circular-list circular-list?
   make-vector vector vector? vector-empty? vector-ref vector-length vector-set!
   vector-fill! list->vector
   make-promise promise? promise-forced? force
 `;
 
-const CHAPTER_4 = `eval user-initial-environment`;
+const CHAPTER_4 = `eval user-initial-environment read`;
 
 // Standard Scheme (R7RS), but SICP has its readers define it
 const FULL_ONLY = `square`;
