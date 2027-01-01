@@ -61,6 +61,9 @@ There is no character type: a character is a string of length one.
 
 \ifnum\schemechapter>1
 \subsection*{Pairs and lists}
+Besides \verb|memv|, \verb|assq|, \verb|assv| and \verb|assoc|, these list
+procedures are a part of the list library
+\href{https://srfi.schemers.org/srfi-1/srfi-1.html}{SRFI 1}, not all of it.
 \begin{itemize}
 \item \verb|cons|, \verb|xcons| (\verb|cons| with the arguments exchanged),
   \verb|car|, \verb|cdr|, and their compositions from \verb|caar| to
@@ -81,12 +84,20 @@ There is no character type: a character is a string of length one.
   \verb|(f x ... accumulated)| from the right. \verb|fold| is the same as
   \verb|fold-left|.
 \item \verb|reduce|, \verb|reduce-left|, \verb|reduce-right|
-\item \verb|(list= elements-equal? xs ...)|
+\item \verb|(list= elements-equal? xs ...)| tests whether the lists have the
+  same length, and elements for which \verb|elements-equal?| is true.
 \item \verb|(apply f argument ... list)| calls \verb|f| with the arguments and the
   elements of the list.
 \item \verb|list->string|, \verb|string->list|
-\item \verb|(for-each f xs ...)|, \verb|(memq x xs)|, and \verb|nil|, the empty
-  list
+\item \verb|(for-each f xs ...)|, and \verb|nil|, the empty list
+\item \verb|(memq x xs)|, \verb|(memv x xs)| and \verb|(member x xs)| give the
+  rest of the list from the first element that is \verb|eq?|, \verb|eqv?| or
+  \verb|equal?| to \verb|x|, and \verb|#f| if there is none.
+\item \verb|(assq key pairs)|, \verb|(assv key pairs)| and
+  \verb|(assoc key pairs)| give the first pair whose \verb|car| matches the
+  key in the same way, and \verb|#f| if there is none.
+\item \verb|member| and \verb|assoc| take the equality to use as an optional
+  last argument.
 \end{itemize}
 
 \subsection*{Symbols and equality}
@@ -132,4 +143,8 @@ A stream is a pair of its first element and a promise of the rest.
 \verb|(eval expression user-initial-environment)| evaluates an expression that is
 given as data, such as a quoted list, in the global environment. Chapter 4 of the
 book needs no more of \verb|eval| than this.
+
+\subsection*{Input}
+\verb|(read)| takes the next expression that is typed as input, and gives it as
+data, without evaluating it.
 \fi
