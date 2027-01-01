@@ -29,3 +29,15 @@ describe("procedures of a program", () => {
     }
   );
 });
+
+test.each([
+  "(map (lambda (x) x) xs)",
+  "(filter (lambda (x) true) xs)",
+  "(list-tabulate 100000 (lambda (i) i))",
+])("%s builds a long list", async code => {
+  const { value } = (await runInContext(
+    `(define xs (list-tabulate 100000 (lambda (i) i))) (length ${code})`,
+    undefined
+  )) as any;
+  expect(String(value)).toBe("100000");
+});

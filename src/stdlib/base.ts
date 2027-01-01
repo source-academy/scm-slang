@@ -1,4 +1,5 @@
 import * as core from "./core";
+import { andThen, procedural } from "./procedure";
 import { formatSchemeValue } from "../utils/scheme-format";
 
 // error definition follows sicp package
@@ -32,7 +33,7 @@ export const promise$63$: Function = (p: any) => {
   );
 };
 
-export const force: Function = (p: any) => {
+export const force: Function = procedural(function* (p: any) {
   if (!promise$63$(p)) {
     error("force: expected promise");
   }
@@ -46,13 +47,13 @@ export const force: Function = (p: any) => {
   }
 
   // else force the promise
-  const result = cdr(promise_pair)();
+  const result = yield cdr(promise_pair)();
 
   // and update the promise
   set$45$car$33$(promise_pair, true);
   set$45$cdr$33$(promise_pair, result);
   return result;
-};
+});
 
 export const promise$45$forced$63$: Function = (p: any) => {
   if (!promise$63$(p)) {
@@ -65,8 +66,9 @@ export const promise$45$forced$63$: Function = (p: any) => {
 
 const identity: Function = (x: any) => x;
 export const compose: Function = (...fs: Function[]) => {
-  return fs.reduce((f, g) => (x: any) => f(g(x)), identity);
+  return fs.reduce((f, g) => (x: any) => andThen(g(x), y => f(y)), identity);
 };
+
 export const apply: Function = (fun: Function, ...args: any[]): any => {
   // the last argument must be a list.
   // we need to convert it into an array,
@@ -535,12 +537,15 @@ export const cddddr: Function = compose(cdr, cadddr);
 
 // list operations (SRFI-1)
 
-export const list: Function = (...args: any[]) => {
-  if (args.length === 0) {
-    return null;
+// A loop over an array: a long list must neither use up the stack nor be passed as arguments
+const listOf = (values: any[]): any => {
+  let result: any = null;
+  for (let i = values.length - 1; i >= 0; i--) {
+    result = cons(values[i], result);
   }
-  return cons(args[0], list(...args.slice(1)));
+  return result;
 };
+export const list: Function = (...args: any[]) => listOf(args);
 export const null$63$: Function = (xs: core.List) => xs === null;
 export const list$42$: Function = (curr: any, ...rest: any[]) =>
   rest.length === 0 ? curr : cons(curr, list$42$(...rest));
@@ -552,13 +557,17 @@ export const make$45$list: Function = (
   $61$(n, make_number(0))
     ? null
     : cons(v, make$45$list(atomic_subtract(n, make_number(1)), v));
-export const list$45$tabulate: Function = (
+export const list$45$tabulate: Function = procedural(function* (
   n: core.SchemeNumber,
   f: (a: core.SchemeNumber) => any
-) =>
-  $61$(n, make_number(0))
-    ? null
-    : cons(f(n), list$45$tabulate(atomic_subtract(n, make_number(1)), f));
+) {
+  const values: any[] = [];
+  while (!$61$(n, make_number(0))) {
+    values.push(yield f(n));
+    n = atomic_subtract(n, make_number(1));
+  }
+  return listOf(values);
+});
 
 export const list$45$tail: Function = (xs: core.List, k: core.SchemeNumber) =>
   $61$(k, make_number(0)) ? xs : list$45$tail(cdr(xs), $45$(k, make_number(1)));
@@ -653,52 +662,80 @@ export const null$45$list$63$: Function = null$63$;
 
 export const list$63$: Function = proper$45$list$63$;
 
-export const filter: Function = (pred: Function, xs: core.List) =>
-  null$63$(xs)
-    ? null
-    : pred(car(xs))
-      ? cons(car(xs), filter(pred, cdr(xs)))
-      : filter(pred, cdr(xs));
+export const filter: Function = procedural(function* (
+  pred: Function,
+  xs: core.List
+) {
+  const kept: any[] = [];
+  while (!null$63$(xs)) {
+    if (yield pred(car(xs))) {
+      kept.push(car(xs));
+    }
+    xs = cdr(xs);
+  }
+  return listOf(kept);
+});
 
-export const any: Function = (pred: Function, xs: core.List) =>
-  null$63$(xs) ? false : pred(car(xs)) ? true : any(pred, cdr(xs));
+export const any: Function = procedural(function* (
+  pred: Function,
+  xs: core.List
+) {
+  while (!null$63$(xs)) {
+    if (yield pred(car(xs))) {
+      return true;
+    }
+    xs = cdr(xs);
+  }
+  return false;
+});
 
-export const map: Function = (
+// The argument lists of a call for each element, up to the end of the shortest list
+const rows = (lists: core.List[]): any[][] => {
+  const result: any[][] = [];
+  while (!lists.some(xs => xs === null)) {
+    result.push(lists.map(car));
+    lists = lists.map(cdr);
+  }
+  return result;
+};
+
+export const map: Function = procedural(function* (
   f: Function,
   xs: core.List,
   ...rest: core.List[]
-) => {
-  const all_lists = [xs, ...rest];
-  return any(null$63$, core.vector$45$$62$list(all_lists))
-    ? null
-    : cons(f(...all_lists.map(car)), map(f, ...all_lists.map(cdr)));
-};
+) {
+  const values: any[] = [];
+  for (const row of rows([xs, ...rest])) {
+    values.push(yield f(...row));
+  }
+  return listOf(values);
+});
 
-export const fold: Function = (
+export const fold: Function = procedural(function* (
   f: Function,
   acc: any,
   xs: core.List,
   ...rest: core.List[]
-) => {
-  const all_lists = [xs, ...rest];
-  return any(null$63$, core.vector$45$$62$list(all_lists))
-    ? acc
-    : fold(f, f(acc, ...all_lists.map(car)), ...all_lists.map(cdr));
-};
+) {
+  for (const row of rows([xs, ...rest])) {
+    acc = yield f(acc, ...row);
+  }
+  return acc;
+});
 
 export const fold$45$left: Function = fold;
 
-export const fold$45$right: Function = (
+export const fold$45$right: Function = procedural(function* (
   f: Function,
   acc: any,
   xs: core.List,
   ...rest: core.List[]
-) => {
-  const all_lists = [xs, ...rest];
-  return any(null$63$, core.vector$45$$62$list(all_lists))
-    ? acc
-    : f(...all_lists.map(car), fold$45$right(f, acc, ...all_lists.map(cdr)));
-};
+) {
+  for (const row of rows([xs, ...rest]).reverse()) {
+    acc = yield f(...row, acc);
+  }
+  return acc;
+});
 
 export const reduce: Function = (f: Function, ridentity: any, xs: core.List) =>
   null$63$(xs) ? ridentity : fold(f, car(xs), cdr(xs));
@@ -724,7 +761,7 @@ export const list$61$: Function = (
 
   const next_rest = rest.slice(1);
 
-  return elt(first, next) && list$61$(elt, ...next_rest);
+  return andThen(elt(first, next), same => same && list$61$(elt, ...next_rest));
 };
 
 export const list$45$copy: Function = (xs: core.List) =>
@@ -1029,19 +1066,25 @@ export const string$45$append: Function = string;
 
 export const string$45$copy: Function = (s: string) => s;
 
-export const string$45$map: Function = (f: Function, s: string) => {
+export const string$45$map: Function = procedural(function* (
+  f: Function,
+  s: string
+) {
   let result = "";
   for (let i = 0; i < s.length; i++) {
-    result += f(s[i]);
+    result += yield f(s[i]);
   }
   return result;
-};
+});
 
-export const string$45$for$45$each: Function = (f: Function, s: string) => {
+export const string$45$for$45$each: Function = procedural(function* (
+  f: Function,
+  s: string
+) {
   for (let i = 0; i < s.length; i++) {
-    f(s[i]);
+    yield f(s[i]);
   }
-};
+});
 
 export const string$45$$62$number: Function = (s: string) => {
   try {
@@ -1103,13 +1146,14 @@ export const memq: Function = (x: any, xs: core.List) => {
   return current === null ? false : current;
 };
 
-export const for$45$each: Function = (f: Function, ...lists: core.List[]) => {
-  let current: any[] = lists;
-  while (!current.some(xs => xs === null)) {
-    f(...current.map(xs => car(xs)));
-    current = current.map(xs => cdr(xs));
+export const for$45$each: Function = procedural(function* (
+  f: Function,
+  ...lists: core.List[]
+) {
+  for (const row of rows(lists)) {
+    yield f(...row);
   }
-};
+});
 
 // Streams, as in section 3.5: a pair of the head and a promise of the rest
 
@@ -1121,38 +1165,64 @@ export const stream$45$cdr: Function = (s: any) => force(cdr(s));
 const stream = (head: any, tail: () => any) =>
   cons(head, make$45$promise(tail));
 
-export const stream$45$map: Function = (f: Function, ...streams: any[]): any =>
-  streams.some(s => s === null)
-    ? null
-    : stream(f(...streams.map(s => car(s))), () =>
-        stream$45$map(f, ...streams.map(s => stream$45$cdr(s)))
-      );
+export const stream$45$map: Function = procedural(function* (
+  f: Function,
+  ...streams: any[]
+): Generator<any, any, any> {
+  if (streams.some(s => s === null)) {
+    return null;
+  }
+  const head = yield f(...streams.map(s => car(s)));
+  return stream(
+    head,
+    procedural(function* () {
+      const tails: any[] = [];
+      for (const s of streams) {
+        tails.push(yield stream$45$cdr(s));
+      }
+      return stream$45$map(f, ...tails);
+    })
+  );
+});
 
-export const stream$45$filter: Function = (pred: Function, s: any): any => {
+export const stream$45$filter: Function = procedural(function* (
+  pred: Function,
+  s: any
+): Generator<any, any, any> {
   // A loop: a long run of rejected elements must not use up the stack
-  while (s !== null && !truthy(pred(car(s)))) {
-    s = stream$45$cdr(s);
+  while (s !== null && !truthy(yield pred(car(s)))) {
+    s = yield stream$45$cdr(s);
   }
   return s === null
     ? null
-    : stream(car(s), () => stream$45$filter(pred, stream$45$cdr(s)));
-};
+    : stream(car(s), () =>
+        andThen(stream$45$cdr(s), tail => stream$45$filter(pred, tail))
+      );
+});
 
-export const stream$45$for$45$each: Function = (f: Function, s: any) => {
+export const stream$45$for$45$each: Function = procedural(function* (
+  f: Function,
+  s: any
+) {
   while (s !== null) {
-    f(car(s));
-    s = stream$45$cdr(s);
+    yield f(car(s));
+    s = yield stream$45$cdr(s);
   }
-};
+});
 
-export const stream$45$ref: Function = (s: any, n: core.SchemeNumber) => {
+export const stream$45$ref: Function = procedural(function* (
+  s: any,
+  n: core.SchemeNumber
+) {
   for (let i = core.coerce_to_number(n); i > 0; i--) {
-    s = stream$45$cdr(s);
+    s = yield stream$45$cdr(s);
   }
   return car(s);
-};
+});
 
 export const stream$45$append: Function = (s1: any, s2: any): any =>
   s1 === null
     ? s2
-    : stream(car(s1), () => stream$45$append(stream$45$cdr(s1), s2));
+    : stream(car(s1), () =>
+        andThen(stream$45$cdr(s1), tail => stream$45$append(tail, s2))
+      );

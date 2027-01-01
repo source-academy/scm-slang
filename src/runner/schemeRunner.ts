@@ -7,6 +7,8 @@
 
 import { schemeParse } from "../transpiler";
 import { runCSEMachine } from "../cse-machine/runCSEMachine";
+import { createGlobalEnvironment } from "../cse-machine/environment";
+import { importModules, type Modules } from "../modules/importModules";
 import { Representation } from "../types";
 import type { Finished, Result } from "../types";
 import type { CseContext } from "../cse-machine/context";
@@ -19,6 +21,7 @@ export interface IOptions {
   stepLimit: number;
   chapter: number;
   output?: (text: string) => void;
+  modules?: (flushOutput: () => void) => Modules;
 }
 
 export async function runInContext(
@@ -29,17 +32,23 @@ export async function runInContext(
   const chapter = options.chapter ?? FULL_CHAPTER;
   // Macros are not implemented, so Full Scheme is parsed as §4
   const program = schemeParse(code, Math.min(chapter, 4));
-  const { value, context: updatedContext } = runCSEMachine(
+  const machine: CseContext = context ?? {
+    control: [],
+    stash: [],
+    env: createGlobalEnvironment(options.output, chapter),
+  };
+  const env = machine.env;
+  await importModules(
     program,
-    context,
-    options.output,
-    chapter
+    env,
+    options.modules?.(() => env.flush?.())
   );
+  const { value, context: updatedContext } = runCSEMachine(program, machine);
 
   const finished: Finished = {
     status: "finished",
     context: updatedContext,
-    value,
+    value: await value,
     representation: new Representation(v => formatSchemeValue(v)),
   };
 

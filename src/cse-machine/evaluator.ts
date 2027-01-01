@@ -1,4 +1,5 @@
 import * as stdlib from "../stdlib/base";
+import { isPromise } from "../stdlib/procedure";
 import type { Environment } from "./environment";
 import {
   createEnvironment,
@@ -6,6 +7,15 @@ import {
   lookupVariable,
   setVariable,
 } from "./environment";
+
+// eval cannot wait, and a module function can only be waited for
+function immediate(result: any): any {
+  if (isPromise(result)) {
+    result.catch(() => {});
+    throw new Error("eval: cannot call a module function");
+  }
+  return result;
+}
 
 function isPairList(value: any): boolean {
   return Array.isArray(value) && (value as any).pair === true;
@@ -383,7 +393,7 @@ export function evalSchemeExpression(expr: any, env: Environment): any {
 
       const func = lookupVariable(operatorName, env);
       if (typeof func === "function") {
-        return func(...evaluatedOperands);
+        return immediate(func(...evaluatedOperands));
       }
 
       throw new Error(`Unknown operator: ${operatorName}`);
@@ -395,7 +405,7 @@ export function evalSchemeExpression(expr: any, env: Environment): any {
         evalSchemeExpression(op, env)
       );
       if (typeof evaluatedFunc === "function") {
-        return evaluatedFunc(...evaluatedOperands);
+        return immediate(evaluatedFunc(...evaluatedOperands));
       }
     }
 
@@ -403,7 +413,7 @@ export function evalSchemeExpression(expr: any, env: Environment): any {
       const evaluatedOperands = operands.map(op =>
         evalSchemeExpression(op, env)
       );
-      return operator(...evaluatedOperands);
+      return immediate(operator(...evaluatedOperands));
     }
 
     if (typeof operator !== "function" && operator !== undefined) {
