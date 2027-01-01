@@ -204,10 +204,16 @@ export class Simplifier implements Visitor {
       );
     }
 
+    // The parser gives a clause of only a test that test as its consequent
+    const testOnly = node.predicates.map(
+      (predicate, i) => predicate === node.consequents[i]
+    );
+
     newPredicates.reverse();
     newConsequents.reverse();
+    testOnly.reverse();
     const lastLocation = newPredicates[0].location;
-    let newConditional = newCatchall
+    let newConditional: Expression = newCatchall
       ? newCatchall
       : new Atomic.Nil(lastLocation);
 
@@ -217,6 +223,15 @@ export class Simplifier implements Visitor {
       const predLocation = predicate.location;
       const consLocation = consequent.location;
       const newLocation = new Location(predLocation.start, consLocation.end);
+      if (testOnly[i]) {
+        // or evaluates the test once and gives its value
+        newConditional = new Atomic.Application(
+          newLocation,
+          new Atomic.Identifier(predLocation, "or"),
+          [predicate, newConditional]
+        );
+        continue;
+      }
       newConditional = new Atomic.Conditional(
         newLocation,
         predicate,

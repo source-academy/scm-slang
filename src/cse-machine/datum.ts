@@ -30,8 +30,9 @@ function isPair(value: any): value is [unknown, unknown] {
   return Array.isArray(value) && (value as any).pair === true;
 }
 
-// (quote x) and its like, as the group that 'x is read as
-function toAffected(value: unknown): Datum | undefined {
+// (quote x) and its like, as the group that 'x is read as. What is quoted is handed on as the
+// value it is, without a walk through it, unless a quasiquotation may have unquotes in it.
+function toAffected(value: unknown, quasiquoted: boolean): Datum | undefined {
   if (!isPair(value) || !(value[0] instanceof _Symbol)) {
     return undefined;
   }
@@ -40,10 +41,15 @@ function toAffected(value: unknown): Datum | undefined {
   if (!affector || !isPair(rest) || rest[1] !== null) {
     return undefined;
   }
-  return Group.build([token(...affector), toDatum(rest[0])]);
+  const [type] = affector;
+  const operand =
+    type === TokenType.APOSTROPHE && !quasiquoted
+      ? token(TokenType.VALUE, "value", rest[0])
+      : toDatum(rest[0], quasiquoted || type === TokenType.BACKTICK);
+  return Group.build([token(...affector), operand]);
 }
 
-function toDatum(value: unknown): Datum {
+function toDatum(value: unknown, quasiquoted = false): Datum {
   if (value instanceof _Symbol) {
     const name = value.sym;
     return token(keywords.get(name) ?? TokenType.IDENTIFIER, name);
@@ -51,18 +57,18 @@ function toDatum(value: unknown): Datum {
   if (value !== null && !isPair(value)) {
     return token(TokenType.VALUE, "value", value);
   }
-  const affected = toAffected(value);
+  const affected = toAffected(value, quasiquoted);
   if (affected) {
     return affected;
   }
   const elements: Datum[] = [token(TokenType.LEFT_PAREN, "(")];
   let rest: unknown = value;
   while (isPair(rest)) {
-    elements.push(toDatum(rest[0]));
+    elements.push(toDatum(rest[0], quasiquoted));
     rest = rest[1];
   }
   if (rest !== null) {
-    elements.push(token(TokenType.DOT, "."), toDatum(rest));
+    elements.push(token(TokenType.DOT, "."), toDatum(rest, quasiquoted));
   }
   elements.push(token(TokenType.RIGHT_PAREN, ")"));
   return Group.build(elements);

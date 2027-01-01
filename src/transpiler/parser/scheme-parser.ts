@@ -1205,7 +1205,7 @@ export class SchemeParser implements Parser {
     }
 
     // Check last clause
-    // Verify lastClause is a group with size at least 2
+    // Verify lastClause is a group with size at least 1
     if (!isGroup(lastClause)) {
       throw new ParserError.ExpectedFormError(
         this.source,
@@ -1215,7 +1215,7 @@ export class SchemeParser implements Parser {
       );
     }
 
-    if (lastClause.length() < 2) {
+    if (lastClause.length() < 1) {
       throw new ParserError.ExpectedFormError(
         this.source,
         lastClause.firstToken().pos,
@@ -1233,13 +1233,23 @@ export class SchemeParser implements Parser {
       isElse = true;
     }
 
-    // verify that consequent is at least 1 expression
-    if (consequent.length < 1) {
+    // an else needs at least 1 expression
+    if (isElse && consequent.length < 1) {
       throw new ParserError.ExpectedFormError(
         this.source,
         lastClause.location.start,
         lastClause,
         "(<pred> <body>+)"
+      );
+    }
+
+    // A clause of only a test gives the value of the test
+    if (consequent.length < 1) {
+      const onlyTest = this.parseExpression(test);
+      return new Extended.Cond(
+        group.location,
+        [...convertedClauses, onlyTest],
+        [...convertedConsequents, onlyTest]
       );
     }
 

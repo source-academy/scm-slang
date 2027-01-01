@@ -86,7 +86,7 @@ test.each([
   ],
   ["(eval (list 'null? nil) %)", "#t"],
 ])("eval of the data %s", async (code, expected) => {
-  expect(await run(code.replace("%", ENV))).toBe(expected);
+  expect(await run(code.replaceAll("%", ENV))).toBe(expected);
 });
 
 test("a procedure that eval made can recurse deeply when it is called", async () => {
@@ -94,4 +94,23 @@ test("a procedure that eval made can recurse deeply when it is called", async ()
       (eval '(lambda (self n) (if (= n 0) 0 (self self (- n 1)))) ${ENV}))
     (loop loop 100000)`;
   expect(await run(code)).toBe("0");
+});
+
+test("quoted data is handed on as it is", async () => {
+  const code = `(define x (list 1)) (set-cdr! x x)
+    (eq? x (eval (list 'quote x) ${ENV}))`;
+  expect(await run(code)).toBe("#t");
+});
+
+test.each([(code: string) => code, (code: string) => `(eval '${code} ${ENV})`])(
+  "cond evaluates the test of a test-only clause once %#",
+  async wrap => {
+    const cond = "(cond ((begin (set! n (+ n 1)) n)) (else 0))";
+    expect(await run(`(define n 0) (list ${wrap(cond)} n)`)).toBe("(1 1)");
+  }
+);
+
+test("cond goes on after a false test-only clause", async () => {
+  expect(await run("(cond (#f) ((= 1 2)) (else 3))")).toBe("3");
+  expect(await run("(cond (#f) (7))")).toBe("7");
 });
