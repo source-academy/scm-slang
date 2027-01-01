@@ -23,9 +23,8 @@ import { runInContext } from "../runner/schemeRunner.js";
 import { FULL_CHAPTER } from "../stdlib/chapters.js";
 import { toResult } from "../utils/scheme-format.js";
 import { registerAutoCompletePlugin } from "./autocomplete/index.js";
-import { Conversion } from "../modules/conversion.js";
 import { SchemeDataHandler } from "../modules/dataHandler.js";
-import type { Modules } from "../modules/importModules.js";
+import { createModules, type Modules } from "../modules/importModules.js";
 
 interface IOptions {
   chapter: number;
@@ -76,11 +75,7 @@ export default class SchemeEvaluator extends BasicEvaluator {
       conductor,
       withData(this, handler)
     );
-    let conversion: Conversion | undefined;
-    this.modules = flushOutput => ({
-      load: name => loader.requestModule(name),
-      conversion: (conversion ??= new Conversion(handler, flushOutput)),
-    });
+    this.modules = createModules(name => loader.requestModule(name), handler);
 
     if (!SchemeEvaluator.handlersRegistered && typeof self !== "undefined") {
       SchemeEvaluator.handlersRegistered = true;

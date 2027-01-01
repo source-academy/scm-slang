@@ -93,17 +93,16 @@ export class SchemeDataHandler implements IDataHandler {
   }
 
   async pair_make(head: Value, tail: Value) {
-    const value: PairIdentifier = this.store(DataType.PAIR, [head, tail]);
+    const value: PairIdentifier = this.store(DataType.PAIR, {
+      type: DataType.ANY,
+      elements: [head, tail],
+    });
     return { type: DataType.PAIR as const, value };
   }
 
   private cells(p: TypedValue<DataType.PAIR>): Value[] {
-    const stored = this.load<Value[] | { elements: Value[] }>(
-      p,
-      DataType.PAIR,
-      DataType.ARRAY
-    );
-    return Array.isArray(stored) ? stored : stored.elements;
+    return this.load<{ elements: Value[] }>(p, DataType.PAIR, DataType.ARRAY)
+      .elements;
   }
 
   async pair_head(p: TypedValue<DataType.PAIR>) {

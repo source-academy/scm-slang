@@ -24,12 +24,11 @@ type ModuleProcedure = ((...args: any[]) => Promise<any>) & {
 
 /** Converts between Scheme values and those that modules take and give. */
 export class Conversion {
-  // The same module value has to stay the same Scheme object, for eq?
-  private readonly opaques = new Map<unknown, ModuleValue>();
-
   constructor(
     private readonly handler: IDataHandler,
-    private readonly flushOutput: () => void
+    private readonly flushOutput: () => void,
+    // The same module value has to stay the same Scheme object, for eq?
+    private readonly opaques = new Map<unknown, ModuleValue>()
   ) {}
 
   async toModule(value: any): Promise<Value> {

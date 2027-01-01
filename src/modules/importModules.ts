@@ -1,8 +1,12 @@
 import type * as es from "estree";
-import type { DataType, TypedValue } from "@sourceacademy/conductor/types";
+import type {
+  DataType,
+  IDataHandler,
+  TypedValue,
+} from "@sourceacademy/conductor/types";
 import { defineVariable, type Environment } from "../cse-machine/environment";
 import { decode } from "../index";
-import type { Conversion } from "./conversion";
+import { Conversion, type ModuleValue } from "./conversion";
 
 export type LoadModule = (name: string) => Promise<{
   exports: readonly { symbol: string; value: TypedValue<DataType> }[];
@@ -11,6 +15,21 @@ export type LoadModule = (name: string) => Promise<{
 export interface Modules {
   load: LoadModule;
   conversion: Conversion;
+}
+
+/**
+ * The modules of one evaluator. Each run converts with its own environment's output, which a
+ * procedure it gives to a module may write to later.
+ */
+export function createModules(
+  load: LoadModule,
+  handler: IDataHandler
+): (flushOutput: () => void) => Modules {
+  const opaques = new Map<unknown, ModuleValue>();
+  return flushOutput => ({
+    load,
+    conversion: new Conversion(handler, flushOutput, opaques),
+  });
 }
 
 /** Defines what the program imports, before it runs. */

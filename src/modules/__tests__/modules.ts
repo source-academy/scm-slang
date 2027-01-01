@@ -2,9 +2,8 @@ import { DataType, type TypedValue } from "@sourceacademy/conductor/types";
 import type { CseContext } from "../../cse-machine/context";
 import { runInContext } from "../../runner/schemeRunner";
 import { formatSchemeValue } from "../../utils/scheme-format";
-import { Conversion } from "../conversion";
 import { SchemeDataHandler } from "../dataHandler";
-import type { Modules } from "../importModules";
+import { createModules } from "../importModules";
 
 type Value = TypedValue<DataType>;
 
@@ -78,17 +77,11 @@ function setup() {
   const shown: string[] = [];
   const output: string[] = [];
   const later: TypedValue<DataType.CLOSURE>[] = [];
-  let conversion: Conversion | undefined;
   let exports: ReturnType<typeof testModule> | undefined;
-  const modules = (flush: () => void): Modules => ({
-    load: async name => {
-      if (name !== "test") throw new Error("not found");
-      return {
-        exports: await (exports ??= testModule(handler, shown, later)),
-      };
-    },
-    conversion: (conversion ??= new Conversion(handler, flush)),
-  });
+  const modules = createModules(async name => {
+    if (name !== "test") throw new Error("not found");
+    return { exports: await (exports ??= testModule(handler, shown, later)) };
+  }, handler);
   let context: CseContext | undefined;
   const run = async (code: string) => {
     const result: any = await runInContext(code, context, {
@@ -197,6 +190,24 @@ test("runs a procedure that a module calls after the program", async () => {
   const call = handler.closure_call(later[0], [number(21)], DataType.ANY);
   await call.next();
   expect(output).toEqual(["42"]);
+});
+
+test("sends the output of a later call after a first program that failed", async () => {
+  const { run, handler, output, later } = setup();
+  await expect(run(`${imports}(car 1)`)).rejects.toThrow();
+  await run(`${imports}(later (lambda (x) (display x) x))`);
+  await handler.closure_call(later[0], [number(1)], DataType.ANY).next();
+  expect(output).toEqual(["1"]);
+});
+
+test("lets a module read a pair as a vector, and a vector as a pair", async () => {
+  const handler = new SchemeDataHandler();
+  const pair: any = await handler.pair_make(number(1), number(2));
+  expect(await handler.array_length(pair)).toBe(2);
+  await handler.array_set(pair, 1, number(3));
+  expect(await handler.pair_tail(pair)).toEqual(number(3));
+  const array: any = await handler.array_make(DataType.NUMBER, 2, number(4));
+  expect(await handler.pair_head(array)).toEqual(number(4));
 });
 
 test("does not lose its place after an error in a module call", async () => {
