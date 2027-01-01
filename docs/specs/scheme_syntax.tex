@@ -15,6 +15,9 @@ evaluated in order, whose value is that of the last.
   test that is true. The \verb|else| clause is optional and comes last.
 \item \verb|(let ((name expression) ...) body)| evaluates all the expressions,
   and then the body, in a new scope in which the names have those values.
+\item \verb|(let name ((id expression) ...) body)| is a named \texttt{let}: within
+  the body, \texttt{name} is a procedure with those parameters, so calling it
+  repeats the body with new values.
 \end{itemize}
 
 \verb|(and expression ...)| and \verb|(or expression ...)| evaluate from left to

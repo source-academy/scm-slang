@@ -481,7 +481,10 @@ export class SchemeParser implements Parser {
           return this.parseConditional(group);
         case TokenType.LET:
           this.validateChapter(firstElement, BASIC_CHAPTER);
-          return this.parseLet(group);
+          // a name where the bindings belong makes it a named let
+          return group.length() > 1 && isToken(group.unwrap()[1])
+            ? this.parseNamedLet(group)
+            : this.parseLet(group);
         case TokenType.COND:
           this.validateChapter(firstElement, BASIC_CHAPTER);
           return this.parseExtendedCond(group);
@@ -592,6 +595,36 @@ export class SchemeParser implements Parser {
       identifiers.slice(0, 1),
       values.slice(0, 1),
       result
+    );
+  }
+
+  // A named let calls a procedure that sees its own name; the values do not see it.
+  private parseNamedLet(group: Group): Expression {
+    const [keyword, name, ...rest] = group.unwrap();
+    if (!isToken(name) || !isName(name)) {
+      throw new ParserError.ExpectedFormError(
+        this.source,
+        group.location.start,
+        group,
+        "(let <name>? ((<identifier> <value>)*) <body>+)"
+      );
+    }
+    const { location, identifiers, values, body } = this.parseLet(
+      Group.build([group.first(), keyword, ...rest, group.last()])
+    );
+    const procedure = new Atomic.Identifier(this.toLocation(name), name.lexeme);
+    const scope = new Extended.Begin(location, [
+      new Atomic.Definition(
+        location,
+        procedure,
+        new Atomic.Lambda(location, body, identifiers)
+      ),
+      procedure,
+    ]);
+    return new Atomic.Application(
+      location,
+      new Extended.Let(location, [], [], scope),
+      values
     );
   }
 
