@@ -272,18 +272,18 @@ export class Transpiler implements Visitor {
     ];
   }
 
-  // we are assured that this marker will always exist within a list context.
-  // leave a splice marker in the list that will be removed by a runtime
-  // call to eval-splice on a list
+  // The parser only lets this marker stand in a list, which $resolve-splice then builds
   visitSpliceMarker(node: Atomic.SpliceMarker): [es.CallExpression] {
     const [expr] = node.value.accept(this);
 
     const makeSplice = estreeBuilder.makeIdentifier(
-      "make-splice",
+      "$make-splice",
       node.location
     );
 
-    return [estreeBuilder.makeCallExpression(makeSplice, expr, node.location)];
+    return [
+      estreeBuilder.makeCallExpression(makeSplice, [expr], node.location),
+    ];
   }
 
   // turns into expression that returns assigned value
@@ -375,6 +375,25 @@ export class Transpiler implements Visitor {
     const [newTerminator] = node.terminator
       ? node.terminator.accept(this)
       : [undefined];
+    if (node.elements.some(e => e instanceof Atomic.SpliceMarker)) {
+      const list = estreeBuilder.makeIdentifier("list", node.location);
+      const resolve = estreeBuilder.makeIdentifier(
+        "$resolve-splice",
+        node.location
+      );
+      const marked = estreeBuilder.makeCallExpression(
+        list,
+        newElements,
+        node.location
+      );
+      return [
+        estreeBuilder.makeCallExpression(
+          resolve,
+          newTerminator ? [marked, newTerminator] : [marked],
+          node.location
+        ),
+      ];
+    }
     if (newTerminator) {
       // cons* or list* produces dotted lists
       // we prefer list* here as it explicitly describes the

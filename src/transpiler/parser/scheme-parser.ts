@@ -97,6 +97,11 @@ export class SchemeParser implements Parser {
    * Helper function used to destructure a list into its elements and terminator.
    * An optional verifier is used if there are restrictions on the elements of the list.
    */
+  // unquote-splicing stands for elements of a list, so it cannot be the whole or the tail of one
+  private rejectSplice(token: Token): never {
+    throw new ParserError.UnexpectedFormError(this.source, token.pos, token);
+  }
+
   private destructureList(
     list: Datum[],
     verifier = (_x: any) => {}
@@ -123,10 +128,12 @@ export class SchemeParser implements Parser {
       const listElements = list.slice(0, -2);
       verifier(cdrElement);
       listElements.forEach(verifier);
-      return [
-        listElements.map(this.parseExpression.bind(this)),
-        this.parseExpression(cdrElement),
-      ];
+      const elements = listElements.map(this.parseExpression.bind(this));
+      const tail = this.parseExpression(cdrElement);
+      if (tail instanceof Atomic.SpliceMarker) {
+        this.rejectSplice(potentialDot);
+      }
+      return [elements, tail];
     }
 
     // we now know that it is a proper list
@@ -378,6 +385,9 @@ export class SchemeParser implements Parser {
         this.quoteMode = QuoteMode.QUASIQUOTE;
         const quasiquotedExpression = this.parseExpression(target);
         this.quoteMode = QuoteMode.NONE;
+        if (quasiquotedExpression instanceof Atomic.SpliceMarker) {
+          this.rejectSplice(<Token>affector);
+        }
         return quasiquotedExpression;
       case TokenType.COMMA:
       case TokenType.UNQUOTE:
