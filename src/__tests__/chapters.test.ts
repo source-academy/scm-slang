@@ -26,8 +26,9 @@ describe("chapters", () => {
     expect(await run(code)).toBe("1");
   });
 
-  test.each([1, 2, 3, 4])("§%i has square", async chapter => {
-    expect(await run("(square 3)", chapter)).toBe("9");
+  test("square is only in Full Scheme", async () => {
+    await expect(run("(square 3)", 4)).rejects.toThrow();
+    expect(await run("(square 3)")).toBe("9");
   });
 
   test.each([1, 2, 3, 4])("§%i has rest parameters", async chapter => {

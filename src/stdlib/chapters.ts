@@ -30,12 +30,16 @@ const CHAPTER_3 = `
 
 const CHAPTER_4 = `eval user-initial-environment read`;
 
+// Standard Scheme (R7RS), but SICP has its readers define it
+const FULL_ONLY = `square`;
+
 const firstChapter = new Map<string, number>(
   (
     [
       [2, CHAPTER_2],
       [3, CHAPTER_3],
       [4, CHAPTER_4],
+      [FULL_CHAPTER, FULL_ONLY],
     ] as const
   ).flatMap(([chapter, names]) =>
     names
