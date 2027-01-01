@@ -12,7 +12,8 @@ say what is being done.
 \item A procedure does not check the number of its arguments.
 \item \verb|list-tabulate| counts down. \verb|fold| and \verb|reduce| pass their
   arguments in another order than in SRFI 1.
-\item \verb|equal?| does not compare the contents of vectors.
+\item \verb|equal?| does not compare the contents of vectors, and fails on lists
+  that contain themselves.
 \item Macros and continuations
 \item \verb|export|
 \end{itemize}
