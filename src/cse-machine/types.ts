@@ -1,4 +1,5 @@
 import * as es from "estree";
+import type { Steps } from "../stdlib/procedure";
 import type { Environment } from "./environment";
 
 export type ControlItem = es.Node | Instruction;
@@ -29,7 +30,8 @@ export type Instruction =
   | { tag: "push"; value: any }
   | { tag: "pop" }
   | { tag: "return" }
-  | { tag: "restore"; env: Environment };
+  | { tag: "restore"; env: Environment }
+  | { tag: "resume"; steps: Steps };
 
 export function isInstruction(item: ControlItem): item is Instruction {
   return typeof item === "object" && item !== null && "tag" in item;
